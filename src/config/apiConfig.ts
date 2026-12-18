@@ -1,0 +1,116 @@
+/**
+ * Centralized Backend API Configuration & Route Registry
+ * ------------------------------------------------------
+ * Backend developers only need to update `.env.local` (for base URL, mock toggle,
+ * credentials mode, and timeout) and `API_ENDPOINTS` below if controller paths differ.
+ */
+
+function parseBooleanEnv(value: string | undefined, fallback: boolean): boolean {
+  if (value === undefined) return fallback;
+  return value.trim().toLowerCase() !== 'false';
+}
+
+function parseNumberEnv(value: string | undefined, fallback: number): number {
+  if (!value) return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function parseCredentialsEnv(value: string | undefined): RequestCredentials {
+  if (value === 'same-origin' || value === 'omit' || value === 'include') {
+    return value;
+  }
+  return 'include';
+}
+
+const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api').trim();
+const normalizedBaseUrl = rawBaseUrl.replace(/\/+$/, '') || '/api';
+
+const rawOAuthBaseUrl = import.meta.env.VITE_OAUTH_BASE_URL?.trim();
+const derivedOAuthBaseUrl =
+  (rawOAuthBaseUrl ? rawOAuthBaseUrl.replace(/\/+$/, '') : '') ||
+  normalizedBaseUrl.replace(/\/api\/?$/, '');
+
+export const API_CONFIG = {
+  /** Base URL for REST calls (supports absolute URLs or relative paths like "/api"). */
+  baseUrl: normalizedBaseUrl,
+  /** Base origin used for full-page OAuth2 authorization redirects. */
+  oauthBaseUrl: derivedOAuthBaseUrl,
+  /** Set VITE_USE_MOCKS=false in .env.local to send requests to the real backend. */
+  useMocks: parseBooleanEnv(import.meta.env.VITE_USE_MOCKS, true),
+  /** Fetch credentials policy: "include" for HttpOnly BFF cookies, "same-origin", or "omit". */
+  credentials: parseCredentialsEnv(import.meta.env.VITE_API_CREDENTIALS),
+  /** Default HTTP request timeout in milliseconds. */
+  timeoutMs: parseNumberEnv(import.meta.env.VITE_API_TIMEOUT_MS, 15_000),
+  /** Environment badge shown in the console sidebar. */
+  environment: import.meta.env.VITE_CONSOLE_ENV ?? 'Production',
+} as const;
+
+/**
+ * Single source of truth for all backend REST endpoints (relative to API_CONFIG.baseUrl).
+ * Adjust paths here to match your Spring Boot @RequestMapping controllers.
+ */
+export const API_ENDPOINTS = {
+  auth: {
+    session: '/v1/auth/session',
+    login: '/v1/auth/login',
+    register: '/v1/auth/register',
+    logout: '/v1/auth/logout',
+    oauthAuthorize: (provider: string) => `/oauth2/authorization/${encodeURIComponent(provider)}`,
+  },
+  dashboard: {
+    overview: '/v1/dashboard/overview',
+  },
+  organizations: {
+    list: '/v1/organizations',
+    create: '/v1/organizations',
+  },
+  users: {
+    list: '/v1/users',
+    create: '/v1/users',
+    byId: (userId: string) => `/v1/users/${encodeURIComponent(userId)}`,
+    toggleStatus: (userId: string) => `/v1/users/${encodeURIComponent(userId)}/toggle-status`,
+    roles: (userId: string) => `/v1/users/${encodeURIComponent(userId)}/roles`,
+    effectivePermissions: (userId: string) =>
+      `/v1/users/${encodeURIComponent(userId)}/effective-permissions`,
+  },
+  roles: {
+    list: '/v1/roles',
+    create: '/v1/roles',
+    byId: (roleId: string) => `/v1/roles/${encodeURIComponent(roleId)}`,
+  },
+  permissions: {
+    list: '/v1/permissions',
+    create: '/v1/permissions',
+  },
+  providers: {
+    list: '/v1/identity-providers',
+    create: '/v1/identity-providers',
+    byId: (providerId: string) => `/v1/identity-providers/${encodeURIComponent(providerId)}`,
+    testConnectivity: (providerId: string) =>
+      `/v1/identity-providers/${encodeURIComponent(providerId)}/test-connectivity`,
+  },
+  playground: {
+    localLogin: '/v1/playground/local-login',
+    githubAuthorize: '/v1/playground/oauth/github/authorize',
+    githubCallback: '/v1/playground/oauth/github/callback',
+    protectedCall: '/v1/playground/protected-call',
+  },
+} as const;
+
+export type AuthHeaderProvider = () => Record<string, string> | Promise<Record<string, string>>;
+
+let authHeaderProvider: AuthHeaderProvider | null = null;
+
+/**
+ * Optional hook for backend developers using Bearer tokens or custom tenant headers
+ * instead of HttpOnly session cookies.
+ */
+export function registerAuthHeaderProvider(provider: AuthHeaderProvider | null): void {
+  authHeaderProvider = provider;
+}
+
+export async function resolveDynamicHeaders(): Promise<Record<string, string>> {
+  if (!authHeaderProvider) return {};
+  return await authHeaderProvider();
+}

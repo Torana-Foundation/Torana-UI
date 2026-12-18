@@ -1,0 +1,6 @@
+{
+  "name": "Torana Identity Console",
+  "description": "Enterprise identity and access management console for tenant oversight, authentication throughput, federation health, and audit telemetry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

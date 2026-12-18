@@ -1,0 +1,91 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { authService } from '@/src/services/authService';
+import type {
+  AuthProviderType,
+  ConsoleOperator,
+  EmailLoginPayload,
+  SignUpPayload,
+} from '@/src/types/auth';
+
+interface AuthContextValue {
+  operator: ConsoleOperator | null;
+  isLoading: boolean;
+  loginWithEmail: (payload: EmailLoginPayload) => Promise<void>;
+  signUpWithEmail: (payload: SignUpPayload) => Promise<void>;
+  loginWithProvider: (provider: Extract<AuthProviderType, 'torana' | 'google' | 'github'>) => Promise<void>;
+  logout: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [operator, setOperator] = useState<ConsoleOperator | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    authService
+      .getSession()
+      .then((session) => {
+        if (active) {
+          setOperator(session);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const loginWithEmail = useCallback(async (payload: EmailLoginPayload) => {
+    const nextOperator = await authService.loginWithEmail(payload);
+    setOperator(nextOperator);
+  }, []);
+
+  const signUpWithEmail = useCallback(async (payload: SignUpPayload) => {
+    const nextOperator = await authService.signUpWithEmail(payload);
+    setOperator(nextOperator);
+  }, []);
+
+  const loginWithProvider = useCallback(
+    async (provider: Extract<AuthProviderType, 'torana' | 'google' | 'github'>) => {
+      const nextOperator = await authService.loginWithOAuthProvider(provider);
+      if (nextOperator) {
+        setOperator(nextOperator);
+      }
+    },
+    []
+  );
+
+  const logout = useCallback(async () => {
+    await authService.logout();
+    setOperator(null);
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      operator,
+      isLoading,
+      loginWithEmail,
+      signUpWithEmail,
+      loginWithProvider,
+      logout,
+    }),
+    [operator, isLoading, loginWithEmail, signUpWithEmail, loginWithProvider, logout]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}
