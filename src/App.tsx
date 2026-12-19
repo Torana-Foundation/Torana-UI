@@ -6,14 +6,15 @@ import {
   FileSearch,
   Hammer,
   PlugZap,
-  ScrollText,
   Zap,
 } from 'lucide-react';
 import { AuthProvider, useAuth } from '@/src/context/AuthContext';
 import { ThemeProvider } from '@/src/context/ThemeContext';
 import { AppShell } from '@/src/layout/AppShell';
+import { AppRegistrationsPage } from '@/src/pages/AppRegistrationsPage';
 import { DashboardPage } from '@/src/pages/DashboardPage';
 import { HomePage } from '@/src/pages/HomePage';
+import { JwksHubPage } from '@/src/pages/JwksHubPage';
 import { LoginPage } from '@/src/pages/LoginPage';
 import { OrganizationsPage } from '@/src/pages/OrganizationsPage';
 import { PlaygroundPage } from '@/src/pages/PlaygroundPage';
@@ -21,6 +22,7 @@ import { ProductWorkspacePage } from '@/src/pages/ProductWorkspacePage';
 import { ProvidersPage } from '@/src/pages/ProvidersPage';
 import { RolesPage } from '@/src/pages/RolesPage';
 import { SignUpPage } from '@/src/pages/SignUpPage';
+import { UserProfilePage } from '@/src/pages/UserProfilePage';
 import { UsersPage } from '@/src/pages/UsersPage';
 import { ModulePlaceholder } from '@/src/components/common/ModulePlaceholder';
 
@@ -39,8 +41,8 @@ function RequireAuth() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white dark:bg-[#091428]">
-        <span className="text-xs font-medium text-slate-500 dark:text-slate-300">Checking session...</span>
+      <div className="flex min-h-screen items-center justify-center bg-[#EDF2F8] dark:bg-[#091428]">
+        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Checking session...</span>
       </div>
     );
   }
@@ -143,7 +145,9 @@ export function App() {
                 <Route path="/organizations" element={<OrganizationsPage />} />
                 <Route path="/users" element={<UsersPage />} />
                 <Route path="/roles" element={<RolesPage />} />
+                <Route path="/app-registrations" element={<AppRegistrationsPage />} />
                 <Route path="/providers" element={<ProvidersPage />} />
+                <Route path="/jwks-hub" element={<JwksHubPage />} />
                 <Route
                   path="/token-inspector"
                   element={
@@ -162,23 +166,7 @@ export function App() {
                   }
                 />
                 <Route path="/playground" element={<PlaygroundPage />} />
-                <Route
-                  path="/audit-logs"
-                  element={
-                    <ModulePlaceholder
-                      title="Audit Logs"
-                      description="Query immutable authentication, authorization, and administration events."
-                      endpointHint="/api/v1/audit-logs"
-                      icon={ScrollText}
-                      capabilities={[
-                        'Time-range, actor, tenant, and outcome filtering',
-                        'Structured JSON event detail drawer',
-                        'Correlation ID tracing across services',
-                        'Exportable CSV / NDJSON audit snapshots',
-                      ]}
-                    />
-                  }
-                />
+                <Route path="/profile" element={<UserProfilePage />} />
                 <Route
                   path="/system-health"
                   element={

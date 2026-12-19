@@ -152,3 +152,28 @@ export interface ProtectedApiCallResult {
   latencyMs: number;
   responseBody: Record<string, unknown>;
 }
+
+export type OAuthAppStatus = 'ACTIVE' | 'DISABLED';
+
+export interface OAuthAppRegistration {
+  id: string;
+  name: string;
+  description: string;
+  clientId: string;
+  scopes: string[];
+  status: OAuthAppStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RegisterOAuthAppPayload {
+  name: string;
+  description: string;
+  scopes: string[];
+}
+
+export interface AddOAuthAppScopesPayload {
+  appId: string;
+  scopes: string[];
+}
+

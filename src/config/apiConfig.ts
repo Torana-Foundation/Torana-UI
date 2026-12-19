@@ -96,6 +96,19 @@ export const API_ENDPOINTS = {
     githubCallback: '/v1/playground/oauth/github/callback',
     protectedCall: '/v1/playground/protected-call',
   },
+  oauthApps: {
+    list: '/v1/oauth-apps',
+    create: '/v1/oauth-apps',
+    addScopes: (appId: string) => `/v1/oauth-apps/${encodeURIComponent(appId)}/scopes`,
+  },
+  jwks: {
+    overview: '/v1/signing-keys/overview',
+    keys: '/v1/signing-keys',
+    rotate: '/v1/signing-keys/rotate',
+    history: '/v1/signing-keys/rotation-history',
+    document: '/.well-known/jwks.json',
+    oidcDiscovery: '/.well-known/openid-configuration',
+  },
 } as const;
 
 export type AuthHeaderProvider = () => Record<string, string> | Promise<Record<string, string>>;

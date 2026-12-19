@@ -10,11 +10,11 @@ export function AppShell() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-white text-slate-900 dark:bg-[#091428] dark:text-white">
+    <div className="flex min-h-screen bg-[#EDF2F8] text-slate-900 dark:bg-[#091428] dark:text-white">
       {/* Desktop sidebar rail */}
       <aside
         className={cn(
-          'hidden shrink-0 border-r border-slate-200 bg-slate-50 transition-[width] duration-150 lg:block dark:border-[#1E3052] dark:bg-sidebar',
+          'hidden shrink-0 border-r border-[#C7D3E6] bg-[#E3EAF4] transition-[width] duration-150 lg:block dark:border-[#1E3052] dark:bg-sidebar',
           sidebarCollapsed ? 'w-16' : 'w-64'
         )}
       >

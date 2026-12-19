@@ -14,7 +14,10 @@ export type StatusValue =
   | 'CONFIGURED'
   | 'NEEDS_SETUP'
   | 'DISABLED'
-  | 'ERROR';
+  | 'ERROR'
+  | 'PENDING'
+  | 'RETIRED'
+  | 'REVOKED';
 
 const STATUS_MAP: Record<
   StatusValue,
@@ -33,6 +36,9 @@ const STATUS_MAP: Record<
   NEEDS_SETUP: { label: 'Needs setup', colorClass: 'text-amber-600 dark:text-amber-400', Icon: Wrench },
   DISABLED: { label: 'Disabled', colorClass: 'text-slate-500 dark:text-slate-400', Icon: PauseCircle },
   ERROR: { label: 'Error', colorClass: 'text-rose-600 dark:text-rose-400', Icon: XCircle },
+  PENDING: { label: 'Pending', colorClass: 'text-amber-600 dark:text-amber-400', Icon: Wrench },
+  RETIRED: { label: 'Retired', colorClass: 'text-slate-500 dark:text-slate-400', Icon: PauseCircle },
+  REVOKED: { label: 'Revoked', colorClass: 'text-rose-600 dark:text-rose-400', Icon: Ban },
 };
 
 export function StatusIndicator({ status, className }: { status: StatusValue; className?: string }) {

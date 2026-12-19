@@ -10,11 +10,11 @@ const buttonVariants = cva(
       variant: {
         default: 'bg-[#0057FF] text-white hover:bg-[#0046D5]',
         outline:
-          'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 dark:border-[#21365D] dark:bg-[#0F1D38] dark:text-slate-100 dark:hover:bg-[#16294D] dark:hover:text-white',
+          'border border-[#C2CFE3] bg-white text-slate-800 hover:bg-[#E7EEF8] hover:text-slate-950 dark:border-[#21365D] dark:bg-[#0F1D38] dark:text-slate-100 dark:hover:bg-[#16294D] dark:hover:text-white',
         ghost:
-          'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#152647] dark:hover:text-white',
+          'text-slate-700 hover:bg-[#E2E9F4] hover:text-slate-950 dark:text-slate-300 dark:hover:bg-[#152647] dark:hover:text-white',
         secondary:
-          'bg-slate-100 text-slate-900 hover:bg-slate-200 dark:bg-[#16294D] dark:text-white dark:hover:bg-[#1E3561]',
+          'bg-[#E2E9F4] text-slate-900 hover:bg-[#D4DFEF] dark:bg-[#16294D] dark:text-white dark:hover:bg-[#1E3561]',
       },
       size: {
         default: 'h-9 px-4 py-2',

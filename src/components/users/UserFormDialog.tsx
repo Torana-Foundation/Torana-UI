@@ -29,7 +29,7 @@ export function UserFormDialog({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [selectedOrgIds, setSelectedOrgIds] = useState<string[]>([]);
+  const [selectedOrgId, setSelectedOrgId] = useState<string>('');
   const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -39,13 +39,13 @@ export function UserFormDialog({
         setName(editingUser.name);
         setEmail(editingUser.email);
         setPassword('');
-        setSelectedOrgIds(editingUser.organizationIds);
+        setSelectedOrgId(editingUser.organizationIds[0] ?? organizations[0]?.id ?? '');
         setSelectedRoleIds(editingUser.roleIds);
       } else {
         setName('');
         setEmail('');
         setPassword('');
-        setSelectedOrgIds(organizations[0] ? [organizations[0].id] : []);
+        setSelectedOrgId(organizations[0]?.id ?? '');
         setSelectedRoleIds(roles[0] ? [roles[roles.length - 1].id] : []);
       }
       setValidationError(null);
@@ -53,12 +53,6 @@ export function UserFormDialog({
       updateMutation.reset();
     }
   }, [open, editingUser, organizations, roles]);
-
-  const toggleOrg = (orgId: string) => {
-    setSelectedOrgIds((prev) =>
-      prev.includes(orgId) ? prev.filter((id) => id !== orgId) : [...prev, orgId]
-    );
-  };
 
   const toggleRole = (roleId: string) => {
     setSelectedRoleIds((prev) =>
@@ -89,8 +83,8 @@ export function UserFormDialog({
       }
     }
 
-    if (selectedOrgIds.length === 0) {
-      setValidationError('Assign the user to at least one organization.');
+    if (!selectedOrgId) {
+      setValidationError('Select an organization for this user.');
       return;
     }
 
@@ -99,7 +93,7 @@ export function UserFormDialog({
         await updateMutation.mutateAsync({
           id: editingUser.id,
           name: name.trim(),
-          organizationIds: selectedOrgIds,
+          organizationIds: [selectedOrgId],
           roleIds: selectedRoleIds,
         });
       } else {
@@ -107,7 +101,7 @@ export function UserFormDialog({
           name: name.trim(),
           email: email.trim().toLowerCase(),
           password,
-          organizationIds: selectedOrgIds,
+          organizationIds: [selectedOrgId],
           roleIds: selectedRoleIds,
         });
       }
@@ -129,7 +123,7 @@ export function UserFormDialog({
               </DialogPrimitive.Title>
               <DialogPrimitive.Description className="mt-1 text-xs text-slate-500 dark:text-slate-300">
                 {isEditing
-                  ? 'Update profile, organization memberships, and assigned RBAC roles.'
+                  ? 'Update profile, organization assignment, and assigned RBAC roles.'
                   : 'Provision a new local human identity and assign access.'}
               </DialogPrimitive.Description>
             </div>
@@ -199,32 +193,30 @@ export function UserFormDialog({
               </div>
             )}
 
-            <div className="space-y-2">
-              <span className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-                Assign organizations
-              </span>
-              <div className="max-h-36 space-y-1.5 overflow-y-auto rounded-md border border-slate-200 bg-slate-50 p-2.5 dark:border-[#21365D] dark:bg-[#091428]">
-                {organizations.map((org) => (
-                  <label
-                    key={org.id}
-                    className="flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1 text-xs hover:bg-slate-200/60 dark:hover:bg-[#112242]"
-                  >
-                    <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200">
-                      <input
-                        type="checkbox"
-                        checked={selectedOrgIds.includes(org.id)}
-                        onChange={() => toggleOrg(org.id)}
-                        disabled={isPending}
-                        className="h-3.5 w-3.5 rounded accent-[#0057FF]"
-                      />
-                      <span>{org.name}</span>
-                    </span>
-                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                      {org.domain}
-                    </span>
-                  </label>
-                ))}
-              </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="usr-organization"
+                className="block text-xs font-medium text-slate-700 dark:text-slate-200"
+              >
+                Organization
+              </label>
+              <select
+                id="usr-organization"
+                value={selectedOrgId}
+                onChange={(e) => setSelectedOrgId(e.target.value)}
+                disabled={isPending || organizations.length === 0}
+                className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#0057FF] focus:outline-none disabled:opacity-60 dark:border-[#233A66] dark:bg-[#0B172E] dark:text-white"
+              >
+                {organizations.length === 0 ? (
+                  <option value="">No organizations available</option>
+                ) : (
+                  organizations.map((org) => (
+                    <option key={org.id} value={org.id}>
+                      {org.name} ({org.domain})
+                    </option>
+                  ))
+                )}
+              </select>
             </div>
 
             <div className="space-y-2">

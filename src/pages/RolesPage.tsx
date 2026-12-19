@@ -533,7 +533,14 @@ export function RolesPage() {
         onSaved={(saved) => setSelectedRoleId(saved.id)}
       />
 
-      <PermissionFormDialog open={permDialogOpen} onOpenChange={setPermDialogOpen} />
+      <PermissionFormDialog
+        open={permDialogOpen}
+        onOpenChange={setPermDialogOpen}
+        roles={roles}
+        onSaved={(roleId) => {
+          if (roleId) setSelectedRoleId(roleId);
+        }}
+      />
     </div>
   );
 }

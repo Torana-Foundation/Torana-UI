@@ -1,11 +1,12 @@
 import {
   Activity,
+  AppWindow,
   Building2,
   FileSearch,
   FlaskConical,
   KeyRound,
+  KeySquare,
   LayoutDashboard,
-  ScrollText,
   ShieldCheck,
   Users,
   type LucideIcon,
@@ -62,10 +63,22 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
     groupLabel: 'Federation & Tokens',
     items: [
       {
+        label: 'App Registration',
+        path: '/app-registrations',
+        icon: AppWindow,
+        description: 'Register OAuth applications and manage client scopes',
+      },
+      {
         label: 'Identity Providers',
         path: '/providers',
         icon: KeyRound,
         description: 'Configure GitHub OAuth per organization and test provider connectivity',
+      },
+      {
+        label: 'JWKS Hub',
+        path: '/jwks-hub',
+        icon: KeySquare,
+        description: 'Signing keys, simulated key rotation, and /.well-known/jwks.json verification metadata',
       },
       {
         label: 'Token Inspector',
@@ -84,12 +97,6 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
   {
     groupLabel: 'Operations',
     items: [
-      {
-        label: 'Audit Logs',
-        path: '/audit-logs',
-        icon: ScrollText,
-        description: 'Immutable security and administration events',
-      },
       {
         label: 'System Health',
         path: '/system-health',

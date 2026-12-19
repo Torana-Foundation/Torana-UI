@@ -76,7 +76,7 @@ export function UsersPage() {
     <div className="space-y-6">
       <PageHeader
         title="User Management"
-        description="Create local users, activate or deactivate accounts, and assign organizations and roles."
+        description="Create local users, activate or deactivate accounts, and assign an organization and roles."
         actions={
           <Button type="button" size="sm" onClick={openCreateDialog}>
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -121,7 +121,7 @@ export function UsersPage() {
         <div
           role="group"
           aria-label="Filter user status"
-          className="inline-flex w-fit rounded-md border border-slate-200 bg-slate-50 p-0.5 dark:border-[#21365D] dark:bg-[#0F1D38]"
+          className="inline-flex w-fit rounded-md border border-[#C2CFE3] bg-[#E5ECF6] p-0.5 dark:border-[#21365D] dark:bg-[#0F1D38]"
         >
           {STATUS_FILTERS.map((item) => (
             <button
@@ -168,7 +168,7 @@ export function UsersPage() {
                 <TableRow>
                   <TableHead>User</TableHead>
                   <TableHead>Type</TableHead>
-                  <TableHead>Organizations</TableHead>
+                  <TableHead>Organization</TableHead>
                   <TableHead>Roles</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>

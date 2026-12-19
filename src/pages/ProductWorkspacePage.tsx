@@ -25,15 +25,15 @@ export function ProductWorkspacePage({
   const navigate = useNavigate();
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-slate-900 dark:bg-[#091428] dark:text-white">
-      <header className="border-b border-[#1E3052] bg-[#0D1B36] text-white">
+    <div className="flex min-h-screen flex-col bg-[#EDF2F8] text-slate-900 dark:bg-[#091428] dark:text-white">
+      <header className="border-b border-[#1A2A4A] bg-[#070B14] text-white">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5 text-sm">
             <Link
               to="/"
               className="flex items-center gap-2.5 text-slate-300 transition-colors hover:text-white"
             >
-              <ToranaLogo size="sm" variant="framed" className="ring-white/15" />
+              <ToranaLogo size="sm" variant="framed" className="ring-[#0057FF]/45" />
               <span className="font-display font-semibold tracking-tight text-white">
                 Torana
               </span>
@@ -45,19 +45,21 @@ export function ProductWorkspacePage({
           <div className="flex items-center gap-2.5 sm:gap-3">
             <ThemeToggle />
 
-            <span className="h-4 w-px bg-[#1E3052]" aria-hidden="true" />
+            <span className="h-4 w-px bg-[#1A2A4A]" aria-hidden="true" />
 
-            <div
-              className="flex items-center gap-1.5 text-xs font-medium whitespace-nowrap text-slate-200"
-              title={operator?.email}
+            <Link
+              to="/profile"
+              title={operator?.email ? `${operator.email} — View user information` : 'View user information'}
+              aria-label={`View user information for ${operator?.name ?? 'IAM Admin'}`}
+              className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap text-slate-200 transition-colors hover:bg-[#13203B] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
             >
               <Shield className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
               <span className="hidden max-w-[140px] truncate sm:inline">
                 {operator?.name ?? 'IAM Admin'}
               </span>
-            </div>
+            </Link>
 
-            <span className="h-4 w-px bg-[#1E3052]" aria-hidden="true" />
+            <span className="h-4 w-px bg-[#1A2A4A]" aria-hidden="true" />
 
             <Button
               type="button"
@@ -66,7 +68,7 @@ export function ProductWorkspacePage({
               onClick={() => {
                 void logout().then(() => navigate('/login', { replace: true }));
               }}
-              className="h-8 px-2.5 text-xs text-slate-200 hover:bg-[#162A4F] hover:text-white dark:text-slate-200 dark:hover:bg-[#162A4F] dark:hover:text-white"
+              className="h-8 px-2.5 text-xs text-slate-200 hover:bg-[#13203B] hover:text-white dark:text-slate-200 dark:hover:bg-[#13203B] dark:hover:text-white"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Sign out</span>
@@ -76,7 +78,7 @@ export function ProductWorkspacePage({
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
-        <div className="mb-6 flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between dark:border-[#1E3052]">
+        <div className="mb-6 flex flex-col gap-4 border-b border-[#CBD6E6] pb-5 sm:flex-row sm:items-end sm:justify-between dark:border-[#1E3052]">
           <div>
             <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
               {title}
@@ -95,7 +97,7 @@ export function ProductWorkspacePage({
         <Card>
           <CardContent className="p-6 sm:p-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[#0057FF] dark:border-[#21365D] dark:bg-[#0B172E] dark:text-blue-400">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#BFD1F6] bg-[#E6EFFD] text-[#0057FF] dark:border-[#21365D] dark:bg-[#0B172E] dark:text-blue-400">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </div>
 

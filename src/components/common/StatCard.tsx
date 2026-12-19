@@ -32,7 +32,9 @@ export function StatCard({
           <span className="text-[13px] font-medium text-slate-600 dark:text-slate-300">
             {label}
           </span>
-          <Icon className="h-4 w-4 shrink-0 text-slate-400 dark:text-slate-400" aria-hidden="true" />
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#C6D5F5] bg-[#E8F0FE] text-[#0057FF] dark:border-[#21365D] dark:bg-[#0B172E] dark:text-blue-400">
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          </div>
         </div>
 
         <div className="mt-3 font-display text-[28px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums dark:text-white">

@@ -14,7 +14,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="h-8 gap-1.5 px-2.5 text-xs text-slate-200 hover:bg-[#162A4F] hover:text-white dark:text-slate-200 dark:hover:bg-[#162A4F] dark:hover:text-white"
+      className="h-8 gap-1.5 px-2.5 text-xs text-slate-200 hover:bg-[#13203B] hover:text-white dark:text-slate-200 dark:hover:bg-[#13203B] dark:hover:text-white"
     >
       {isDark ? (
         <>

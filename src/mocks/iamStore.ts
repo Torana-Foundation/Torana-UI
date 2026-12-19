@@ -1,16 +1,19 @@
 import type { CreateOrganizationPayload, Organization } from '@/src/types/organization';
 import type {
+  AddOAuthAppScopesPayload,
   CreatePermissionPayload,
   CreateUserPayload,
   DashboardOverviewSummary,
   EffectivePermissionEntry,
   IamUser,
   IdentityProviderConfig,
+  OAuthAppRegistration,
   Permission,
   PlaygroundTokenResult,
   ProtectedApiCallResult,
   ProviderConnectivityResult,
   RecentAuthEvent,
+  RegisterOAuthAppPayload,
   Role,
   SaveProviderConfigPayload,
   SaveRolePayload,
@@ -19,48 +22,223 @@ import type {
 
 const INITIAL_ORGANIZATIONS: Organization[] = [
   {
-    id: 'org-00',
-    name: 'Torana Platform',
-    slug: 'torana-platform',
-    domain: 'torana.io',
-    tier: 'Enterprise',
-    memberCount: 4,
-    mfaEnforced: true,
-    status: 'ACTIVE',
-    createdAt: '2025-04-10',
-  },
-  {
     id: 'org-01',
-    name: 'Acme Financial Corp',
-    slug: 'acme-financial',
-    domain: 'acmefinancial.com',
+    orgID: 123,
+    name: 'ACME Org.',
+    slug: 'acme-org',
+    domain: 'acme.com',
+    description: 'Description of the Company ACME',
     tier: 'Enterprise',
-    memberCount: 3,
+    memberCount: 2,
     mfaEnforced: true,
     status: 'ACTIVE',
     createdAt: '2025-06-18',
+    tokenType: {
+      type: 'JWT',
+      algorithm: 'RS256',
+      expiry: 60000,
+    },
+    authentication: {
+      type: 'LOCAL',
+      enabled: true,
+    },
+    authorization: {
+      mode: 'CENTRAL',
+      responseType: 'METADATA',
+      authZProviders: [{ type: 'RBAC' }],
+    },
+    roles: [
+      {
+        name: 'user',
+        permissions: [
+          { name: 'policy:create' },
+          { name: 'policy:read' },
+          { name: 'policy:edit' },
+        ],
+      },
+      {
+        name: 'admin',
+        permissions: [
+          { name: 'policy:delete' },
+          { name: 'policy:edit' },
+        ],
+      },
+    ],
+    principals: [
+      {
+        subject: 'alice',
+        username: 'alice',
+        email: 'alice@acme.com',
+        roles: [{ name: 'user' }],
+      },
+      {
+        subject: 'bob',
+        username: 'bob',
+        email: 'bob@acme.com',
+        roles: [{ name: 'admin' }],
+      },
+    ],
   },
   {
     id: 'org-02',
-    name: 'Vanguard Retail Group',
-    slug: 'vanguard-retail',
-    domain: 'vanguardretail.io',
+    orgID: 234,
+    name: 'PCME Org.',
+    slug: 'pcme-org',
+    domain: 'pcme.com',
+    description: 'Description of the Company PCME',
     tier: 'Enterprise',
     memberCount: 2,
     mfaEnforced: true,
     status: 'ACTIVE',
     createdAt: '2025-08-03',
+    tokenType: {
+      type: 'JWT',
+      algorithm: 'RS256',
+      expiry: 3600000,
+    },
+    authentication: {
+      type: 'LOCAL',
+      enabled: true,
+    },
+    authorization: {
+      mode: 'CENTRAL',
+      responseType: 'METADATA',
+      authZProviders: [{ type: 'RBAC' }],
+    },
+    roles: [
+      {
+        name: 'user',
+        permissions: [
+          { name: 'claim:create' },
+          { name: 'claim:read' },
+          { name: 'claim:edit' },
+        ],
+      },
+      {
+        name: 'admin',
+        permissions: [
+          { name: 'claim:create' },
+          { name: 'claim:delete' },
+          { name: 'claim:edit' },
+        ],
+      },
+    ],
+    principals: [
+      {
+        subject: 'charlie',
+        username: 'charlie',
+        email: 'charlie@pcme.com',
+        roles: [{ name: 'user' }],
+      },
+      {
+        subject: 'diana',
+        username: 'diana',
+        email: 'diana@pcme.com',
+        roles: [{ name: 'admin' }],
+      },
+    ],
+  },
+  {
+    id: 'org-00',
+    orgID: 100,
+    name: 'Torana Platform',
+    slug: 'torana-platform',
+    domain: 'torana.io',
+    description: 'Root platform tenant for Torana Identity operators and internal services.',
+    tier: 'Enterprise',
+    memberCount: 2,
+    mfaEnforced: true,
+    status: 'ACTIVE',
+    createdAt: '2025-04-10',
+    tokenType: {
+      type: 'JWT',
+      algorithm: 'RS256',
+      expiry: 900000,
+    },
+    authentication: {
+      type: 'LOCAL',
+      enabled: true,
+    },
+    authorization: {
+      mode: 'CENTRAL',
+      responseType: 'METADATA',
+      authZProviders: [{ type: 'RBAC' }],
+    },
+    roles: [
+      {
+        name: 'platform-admin',
+        permissions: [
+          { name: 'organizations:write' },
+          { name: 'users:write' },
+          { name: 'roles:write' },
+        ],
+      },
+      {
+        name: 'iam-operator',
+        permissions: [
+          { name: 'organizations:read' },
+          { name: 'users:read' },
+        ],
+      },
+    ],
+    principals: [
+      {
+        subject: 'a.sharma',
+        username: 'a.sharma',
+        email: 'a.sharma@torana.io',
+        roles: [{ name: 'platform-admin' }],
+      },
+      {
+        subject: 'k.patel',
+        username: 'k.patel',
+        email: 'k.patel@torana.io',
+        roles: [{ name: 'iam-operator' }],
+      },
+    ],
   },
   {
     id: 'org-03',
+    orgID: 345,
     name: 'Northwind Logistics',
     slug: 'northwind-logistics',
     domain: 'northwind.co',
+    description: 'Regional supply chain logistics tenant with standard RBAC controls.',
     tier: 'Growth',
     memberCount: 1,
     mfaEnforced: false,
     status: 'ACTIVE',
     createdAt: '2026-01-14',
+    tokenType: {
+      type: 'JWT',
+      algorithm: 'RS256',
+      expiry: 1800000,
+    },
+    authentication: {
+      type: 'LOCAL',
+      enabled: true,
+    },
+    authorization: {
+      mode: 'CENTRAL',
+      responseType: 'METADATA',
+      authZProviders: [{ type: 'RBAC' }],
+    },
+    roles: [
+      {
+        name: 'dispatcher',
+        permissions: [
+          { name: 'shipment:read' },
+          { name: 'shipment:edit' },
+        ],
+      },
+    ],
+    principals: [
+      {
+        subject: 'priya.nair',
+        username: 'priya.nair',
+        email: 'priya.nair@northwind.co',
+        roles: [{ name: 'dispatcher' }],
+      },
+    ],
   },
 ];
 
@@ -121,6 +299,20 @@ const INITIAL_PERMISSIONS: Permission[] = [
     description: 'Inspect authentication and authorization telemetry.',
     category: 'Operations',
   },
+  {
+    id: 'perm-keys-read',
+    key: 'keys:read',
+    name: 'Read signing keys & JWKS',
+    description: 'View public signing key inventory, JWKS documents, and rotation history.',
+    category: 'Federation & Tokens',
+  },
+  {
+    id: 'perm-keys-rotate',
+    key: 'keys:rotate',
+    name: 'Rotate signing keys',
+    description: 'Initiate RSA signing key rotation and promote new active keys.',
+    category: 'Federation & Tokens',
+  },
 ];
 
 const INITIAL_ROLES: Role[] = [
@@ -142,6 +334,7 @@ const INITIAL_ROLES: Role[] = [
       'perm-users-write',
       'perm-roles-read',
       'perm-audit-read',
+      'perm-keys-read',
     ],
     isSystem: false,
     createdAt: '2025-05-12',
@@ -150,7 +343,13 @@ const INITIAL_ROLES: Role[] = [
     id: 'role-auditor',
     name: 'Security Auditor',
     description: 'Read-only visibility into users, organizations, roles, and authentication logs.',
-    permissionIds: ['perm-org-read', 'perm-users-read', 'perm-roles-read', 'perm-audit-read'],
+    permissionIds: [
+      'perm-org-read',
+      'perm-users-read',
+      'perm-roles-read',
+      'perm-audit-read',
+      'perm-keys-read',
+    ],
     isSystem: false,
     createdAt: '2025-06-01',
   },
@@ -163,7 +362,7 @@ const INITIAL_USERS: Array<IamUser & { mockPassword?: string }> = [
     email: 'a.sharma@torana.io',
     type: 'LOCAL',
     status: 'ACTIVE',
-    organizationIds: ['org-00', 'org-01'],
+    organizationIds: ['org-00'],
     roleIds: ['role-admin'],
     lastLoginAt: '2026-12-18 12:30 UTC',
     createdAt: '2025-04-12',
@@ -240,14 +439,14 @@ const INITIAL_PROVIDERS: Array<IdentityProviderConfig & { storedSecretHash?: str
   {
     id: 'idp-gh-01',
     organizationId: 'org-01',
-    organizationName: 'Acme Financial Corp',
+    organizationName: 'ACME Org.',
     providerType: 'GITHUB',
-    displayName: 'Acme GitHub OAuth App',
+    displayName: 'ACME GitHub OAuth App',
     managementMode: 'CUSTOMER_MANAGED',
     clientId: 'Ov23liAcmeFin94f11b',
     hasClientSecret: true,
     storedSecretHash: '***redacted***',
-    callbackUrl: 'https://auth.torana.io/oauth2/callback/github?org=acme-financial',
+    callbackUrl: 'https://auth.torana.io/oauth2/callback/github?org=acme-org',
     scopes: ['read:user', 'user:email', 'read:org'],
     enabled: true,
     status: 'CONFIGURED',
@@ -258,13 +457,13 @@ const INITIAL_PROVIDERS: Array<IdentityProviderConfig & { storedSecretHash?: str
   {
     id: 'idp-gh-02',
     organizationId: 'org-02',
-    organizationName: 'Vanguard Retail Group',
+    organizationName: 'PCME Org.',
     providerType: 'GITHUB',
-    displayName: 'Vanguard GitHub SSO',
+    displayName: 'PCME GitHub SSO',
     managementMode: 'CUSTOMER_MANAGED',
-    clientId: 'Ov23liVanguard001',
+    clientId: 'Ov23liPcme001',
     hasClientSecret: false,
-    callbackUrl: 'https://auth.torana.io/oauth2/callback/github?org=vanguard-retail',
+    callbackUrl: 'https://auth.torana.io/oauth2/callback/github?org=pcme-org',
     scopes: ['read:user', 'user:email'],
     enabled: false,
     status: 'NEEDS_SETUP',
@@ -298,8 +497,8 @@ const INITIAL_AUTH_EVENTS: RecentAuthEvent[] = [
   {
     id: 'auth-evt-103',
     timestamp: '2026-12-18 10:12:41 UTC',
-    actorEmail: 'm.chen@vanguardretail.io',
-    organizationName: 'Vanguard Retail Group',
+    actorEmail: 'm.chen@pcme.com',
+    organizationName: 'PCME Org.',
     provider: 'Local Credentials',
     flow: 'LOCAL_PASSWORD',
     outcome: 'DENIED',
@@ -308,12 +507,45 @@ const INITIAL_AUTH_EVENTS: RecentAuthEvent[] = [
   {
     id: 'auth-evt-102',
     timestamp: '2026-12-18 09:15:33 UTC',
-    actorEmail: 'elena.rostova@acmefinancial.com',
-    organizationName: 'Acme Financial Corp',
+    actorEmail: 'alice@acme.com',
+    organizationName: 'ACME Org.',
     provider: 'Local Credentials',
     flow: 'LOCAL_PASSWORD',
     outcome: 'SUCCESS',
-    detail: 'JWT issued (Security Auditor)',
+    detail: 'JWT issued (user)',
+  },
+];
+
+const INITIAL_OAUTH_APPS: OAuthAppRegistration[] = [
+  {
+    id: 'app-01',
+    name: 'Torana Developer Portal',
+    description: 'First-party OAuth client for interactive API documentation and token testing.',
+    clientId: 'torana_app_devportal_8a3f1c',
+    scopes: ['openid', 'profile', 'email'],
+    status: 'ACTIVE',
+    createdAt: '2025-11-12',
+    updatedAt: '2026-12-10',
+  },
+  {
+    id: 'app-02',
+    name: 'Acme Billing Integration',
+    description: 'Service application synchronizing tenant directory metadata and user seat counts.',
+    clientId: 'torana_app_billing_4d92e0',
+    scopes: ['openid', 'organizations:read', 'users:read'],
+    status: 'ACTIVE',
+    createdAt: '2026-02-04',
+    updatedAt: '2026-12-14',
+  },
+  {
+    id: 'app-03',
+    name: 'SOC Audit Collector',
+    description: 'Read-only SIEM collector streaming RBAC role changes and authentication audit logs.',
+    clientId: 'torana_app_socaudit_71b5a9',
+    scopes: ['audit:read', 'roles:read'],
+    status: 'ACTIVE',
+    createdAt: '2026-06-19',
+    updatedAt: '2026-12-18',
   },
 ];
 
@@ -325,6 +557,7 @@ let providersStore: Array<IdentityProviderConfig & { storedSecretHash?: string }
   ...INITIAL_PROVIDERS,
 ];
 let authEventsStore: RecentAuthEvent[] = [...INITIAL_AUTH_EVENTS];
+let oauthAppsStore: OAuthAppRegistration[] = [...INITIAL_OAUTH_APPS];
 
 function nowUtcLabel(): string {
   return new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
@@ -365,24 +598,113 @@ function base64UrlEncode(obj: Record<string, unknown>): string {
 export const iamMockStore = {
   // Organizations
   getOrganizations(): Organization[] {
-    return organizationsStore.map((org) => ({
-      ...org,
-      memberCount: usersStore.filter((u) => u.organizationIds.includes(org.id)).length || org.memberCount,
-    }));
+    return organizationsStore.map((org) => {
+      const directoryMembers = usersStore.filter((u) => u.organizationIds.includes(org.id)).length;
+      return {
+        ...org,
+        memberCount: Math.max(org.principals.length, directoryMembers, org.memberCount),
+        tokenType: { ...org.tokenType },
+        authentication: { ...org.authentication },
+        authorization: {
+          ...org.authorization,
+          authZProviders: org.authorization.authZProviders.map((p) => ({ ...p })),
+        },
+        roles: org.roles.map((role) => ({
+          ...role,
+          permissions: role.permissions.map((perm) => ({ ...perm })),
+        })),
+        principals: org.principals.map((principal) => ({
+          ...principal,
+          roles: principal.roles.map((roleRef) => ({ ...roleRef })),
+        })),
+      };
+    });
   },
 
   createOrganization(payload: CreateOrganizationPayload): Organization {
+    const trimmedName = payload.name.trim();
+    if (!trimmedName) {
+      throw new Error('Organization name is required.');
+    }
+
+    const slug = toSlug(trimmedName);
+    const rawDomain = payload.domain?.trim().toLowerCase();
+    const firstPrincipalEmailDomain = payload.principals[0]?.email?.split('@')[1]?.trim().toLowerCase();
+    const derivedDomain = rawDomain || firstPrincipalEmailDomain || `${slug.replace(/-/g, '')}.com`;
+
+    const existingNumericIds = organizationsStore
+      .map((o) => Number(o.orgID))
+      .filter((n) => Number.isFinite(n));
+    const nextSuggestedId =
+      existingNumericIds.length > 0 ? Math.max(...existingNumericIds) + 111 : 101;
+    const resolvedOrgID =
+      payload.orgID !== undefined && String(payload.orgID).trim() !== ''
+        ? /^\d+$/.test(String(payload.orgID).trim())
+          ? Number(String(payload.orgID).trim())
+          : String(payload.orgID).trim()
+        : nextSuggestedId;
+
+    if (
+      organizationsStore.some(
+        (org) => String(org.orgID).toLowerCase() === String(resolvedOrgID).toLowerCase()
+      )
+    ) {
+      throw new Error(`Organization ID "${resolvedOrgID}" already exists.`);
+    }
+
+    const sanitizedRoles = payload.roles
+      .map((role) => ({
+        name: role.name.trim(),
+        permissions: Array.from(
+          new Set(role.permissions.map((p) => p.name.trim()).filter(Boolean))
+        ).map((permName) => ({ name: permName })),
+      }))
+      .filter((role) => role.name.length > 0);
+
+    const sanitizedPrincipals = payload.principals
+      .map((principal) => ({
+        subject: principal.subject.trim() || principal.username.trim(),
+        username: principal.username.trim() || principal.subject.trim(),
+        email: principal.email.trim().toLowerCase(),
+        roles: principal.roles
+          .map((r) => ({ name: r.name.trim() }))
+          .filter((r) => r.name.length > 0),
+      }))
+      .filter((p) => p.subject || p.username || p.email);
+
     const created: Organization = {
       id: `org-${Date.now().toString(36)}`,
-      name: payload.name.trim(),
-      slug: toSlug(payload.name),
-      domain: payload.domain.trim().toLowerCase(),
-      tier: payload.tier,
-      memberCount: 0,
-      mfaEnforced: payload.mfaEnforced,
+      orgID: resolvedOrgID,
+      name: trimmedName,
+      slug,
+      domain: derivedDomain,
+      description: payload.description.trim(),
+      tier: payload.tier ?? 'Enterprise',
+      memberCount: sanitizedPrincipals.length,
+      mfaEnforced: payload.mfaEnforced ?? true,
       status: 'ACTIVE',
       createdAt: new Date().toISOString().slice(0, 10),
+      tokenType: {
+        type: payload.tokenType.type,
+        algorithm: payload.tokenType.algorithm,
+        expiry: Number(payload.tokenType.expiry) || 60000,
+      },
+      authentication: {
+        type: payload.authentication.type,
+        enabled: payload.authentication.enabled,
+      },
+      authorization: {
+        mode: payload.authorization.mode,
+        responseType: payload.authorization.responseType,
+        authZProviders:
+          payload.authorization.authZProviders.length > 0
+            ? payload.authorization.authZProviders.map((p) => ({ type: p.type }))
+            : [{ type: 'RBAC' }],
+      },
+      roles: sanitizedRoles,
+      principals: sanitizedPrincipals,
     };
+
     organizationsStore = [created, ...organizationsStore];
     return created;
   },
@@ -414,6 +736,9 @@ export const iamMockStore = {
     if (usersStore.some((u) => u.email.toLowerCase() === email)) {
       throw new Error(`A user with email ${email} already exists.`);
     }
+    if (payload.organizationIds.length !== 1) {
+      throw new Error('A user must be assigned to exactly one organization.');
+    }
 
     const newUser: IamUser & { mockPassword?: string } = {
       id: `usr-${Date.now().toString(36)}`,
@@ -421,7 +746,7 @@ export const iamMockStore = {
       email,
       type: 'LOCAL',
       status: 'ACTIVE',
-      organizationIds: payload.organizationIds,
+      organizationIds: [payload.organizationIds[0]],
       roleIds: payload.roleIds,
       lastLoginAt: null,
       createdAt: new Date().toISOString().slice(0, 10),
@@ -437,11 +762,14 @@ export const iamMockStore = {
     if (!existing) {
       throw new Error('User not found.');
     }
+    if (payload.organizationIds.length !== 1) {
+      throw new Error('A user must be assigned to exactly one organization.');
+    }
 
     const updated: IamUser & { mockPassword?: string } = {
       ...existing,
       name: payload.name.trim(),
-      organizationIds: payload.organizationIds,
+      organizationIds: [payload.organizationIds[0]],
       roleIds: payload.roleIds,
     };
 
@@ -957,5 +1285,87 @@ export const iamMockStore = {
         },
       };
     }
+  },
+
+  // OAuth App Registrations
+  listOAuthApps(): OAuthAppRegistration[] {
+    return oauthAppsStore.map((app) => ({
+      ...app,
+      scopes: [...app.scopes],
+    }));
+  },
+
+  registerOAuthApp(payload: RegisterOAuthAppPayload): OAuthAppRegistration {
+    const trimmedName = payload.name.trim();
+    const trimmedDescription = payload.description.trim();
+    const normalizedScopes = Array.from(
+      new Set(payload.scopes.map((s) => s.trim()).filter(Boolean))
+    );
+
+    if (!trimmedName) {
+      throw new Error('Application name is required.');
+    }
+
+    if (oauthAppsStore.some((app) => app.name.toLowerCase() === trimmedName.toLowerCase())) {
+      throw new Error(`An OAuth app named "${trimmedName}" is already registered.`);
+    }
+
+    if (!trimmedDescription) {
+      throw new Error('Application description is required.');
+    }
+
+    if (normalizedScopes.length === 0) {
+      throw new Error('Select or enter at least one OAuth scope.');
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const slugSegment = toSlug(trimmedName).replace(/-/g, '').slice(0, 10) || 'client';
+    const randomSuffix = Math.random().toString(16).slice(2, 8);
+
+    const created: OAuthAppRegistration = {
+      id: `app-${Date.now().toString(36)}`,
+      name: trimmedName,
+      description: trimmedDescription,
+      clientId: `torana_app_${slugSegment}_${randomSuffix}`,
+      scopes: normalizedScopes,
+      status: 'ACTIVE',
+      createdAt: today,
+      updatedAt: today,
+    };
+
+    oauthAppsStore = [created, ...oauthAppsStore];
+    return {
+      ...created,
+      scopes: [...created.scopes],
+    };
+  },
+
+  addOAuthAppScopes(payload: AddOAuthAppScopesPayload): OAuthAppRegistration {
+    const existing = oauthAppsStore.find((app) => app.id === payload.appId);
+    if (!existing) {
+      throw new Error('OAuth application not found.');
+    }
+
+    const incoming = payload.scopes.map((s) => s.trim()).filter(Boolean);
+    if (incoming.length === 0) {
+      throw new Error('Enter or select at least one scope to add.');
+    }
+
+    const mergedScopes = Array.from(new Set([...existing.scopes, ...incoming]));
+    if (mergedScopes.length === existing.scopes.length) {
+      throw new Error('All specified scopes are already assigned to this application.');
+    }
+
+    const updated: OAuthAppRegistration = {
+      ...existing,
+      scopes: mergedScopes,
+      updatedAt: new Date().toISOString().slice(0, 10),
+    };
+
+    oauthAppsStore = oauthAppsStore.map((app) => (app.id === existing.id ? updated : app));
+    return {
+      ...updated,
+      scopes: [...updated.scopes],
+    };
   },
 };

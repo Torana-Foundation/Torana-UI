@@ -76,6 +76,8 @@ TypeScript request/response contracts are defined in `src/types/auth.ts`, `src/t
 | User Roles & Effective Permissions | `PUT`, `GET` | `/v1/users/{id}/roles`, `/v1/users/{id}/effective-permissions` |
 | Roles | `GET`, `POST`, `PUT` | `/v1/roles`, `/v1/roles/{id}` |
 | Permissions | `GET`, `POST` | `/v1/permissions` |
+| OAuth App Registrations | `GET`, `POST` | `/v1/oauth-apps` |
+| Add OAuth App Scopes | `POST` | `/v1/oauth-apps/{id}/scopes` |
 | Identity Providers | `GET`, `POST`, `PUT` | `/v1/identity-providers`, `/v1/identity-providers/{id}` |
 | Test Provider Connectivity | `POST` | `/v1/identity-providers/{id}/test-connectivity` |
 | Playground Local Login | `POST` | `/v1/playground/local-login` |

@@ -38,7 +38,7 @@ export function ModulePlaceholder({
       <Card>
         <CardContent className="p-6 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[#0057FF] dark:border-[#21365D] dark:bg-[#0B172E] dark:text-blue-400">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#BFD1F6] bg-[#E6EFFD] text-[#0057FF] dark:border-[#21365D] dark:bg-[#0B172E] dark:text-blue-400">
               <Icon className="h-5 w-5" aria-hidden="true" />
             </div>
 
@@ -57,7 +57,7 @@ export function ModulePlaceholder({
                 </p>
               </div>
 
-              <div className="border-t border-slate-200 pt-4 dark:border-[#1E3052]">
+              <div className="border-t border-[#CFD9E8] pt-4 dark:border-[#1E3052]">
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Planned capabilities
                 </p>

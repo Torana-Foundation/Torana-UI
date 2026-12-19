@@ -116,14 +116,14 @@ export function UserDetailsDrawer({
                   </dl>
                 </div>
 
-                {/* Assigned Organizations */}
+                {/* Assigned Organization */}
                 <div className="border-t border-slate-200 pt-4 dark:border-[#1E3052]">
                   <h3 className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Organizations ({userOrgs.length})
+                    Organization
                   </h3>
                   {userOrgs.length === 0 ? (
                     <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                      No organizations assigned.
+                      No organization assigned.
                     </p>
                   ) : (
                     <ul className="mt-2 divide-y divide-slate-200 rounded-md border border-slate-200 bg-slate-50 dark:divide-[#1A2D4F] dark:border-[#21365D] dark:bg-[#091428]">
