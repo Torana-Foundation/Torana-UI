@@ -4,27 +4,45 @@ import {
   Activity,
   Compass,
   FileSearch,
-  Hammer,
-  PlugZap,
   Zap,
 } from 'lucide-react';
-import { AuthProvider, useAuth } from '@/src/context/AuthContext';
-import { ThemeProvider } from '@/src/context/ThemeContext';
-import { AppShell } from '@/src/layout/AppShell';
-import { AppRegistrationsPage } from '@/src/pages/AppRegistrationsPage';
-import { DashboardPage } from '@/src/pages/DashboardPage';
-import { HomePage } from '@/src/pages/HomePage';
-import { JwksHubPage } from '@/src/pages/JwksHubPage';
-import { LoginPage } from '@/src/pages/LoginPage';
-import { OrganizationsPage } from '@/src/pages/OrganizationsPage';
-import { PlaygroundPage } from '@/src/pages/PlaygroundPage';
-import { ProductWorkspacePage } from '@/src/pages/ProductWorkspacePage';
-import { ProvidersPage } from '@/src/pages/ProvidersPage';
-import { RolesPage } from '@/src/pages/RolesPage';
-import { SignUpPage } from '@/src/pages/SignUpPage';
-import { UserProfilePage } from '@/src/pages/UserProfilePage';
-import { UsersPage } from '@/src/pages/UsersPage';
-import { ModulePlaceholder } from '@/src/components/common/ModulePlaceholder';
+import { AuthProvider, useAuth } from '@/src/auth/context/AuthContext';
+import { ThemeProvider } from '@/src/shared/context/ThemeContext';
+import { AppShell } from '@/src/identity/layout/AppShell';
+import { ConnectShell } from '@/src/connect/layout/ConnectShell';
+import { ForgeShell } from '@/src/forge/layout/ForgeShell';
+import { AgentsPage } from '@/src/identity/pages/AgentsPage';
+import { AppRegistrationsPage } from '@/src/identity/pages/AppRegistrationsPage';
+import { DashboardPage } from '@/src/identity/pages/DashboardPage';
+import { HomePage } from '@/src/shared/pages/HomePage';
+import { JwksHubPage } from '@/src/identity/pages/JwksHubPage';
+import { LoginPage } from '@/src/auth/pages/LoginPage';
+import { OrganizationsPage } from '@/src/identity/pages/OrganizationsPage';
+import { PlaygroundPage } from '@/src/identity/pages/PlaygroundPage';
+import { ProductWorkspacePage } from '@/src/shared/pages/ProductWorkspacePage';
+import { ProvidersPage } from '@/src/identity/pages/ProvidersPage';
+import { RolesPage } from '@/src/identity/pages/RolesPage';
+import { SignUpPage } from '@/src/auth/pages/SignUpPage';
+import { UserProfilePage } from '@/src/identity/pages/UserProfilePage';
+import { UsersPage } from '@/src/identity/pages/UsersPage';
+import { ConnectAppWorkspacePage } from '@/src/connect/pages/ConnectAppWorkspacePage';
+import { ConnectApplicationsPage } from '@/src/connect/pages/ConnectApplicationsPage';
+import { ConnectComponentsPage } from '@/src/connect/pages/ConnectComponentsPage';
+import { ConnectCreateAppPage } from '@/src/connect/pages/ConnectCreateAppPage';
+import { ConnectDashboardPage } from '@/src/connect/pages/ConnectDashboardPage';
+import { ConnectDeploymentsPage } from '@/src/connect/pages/ConnectDeploymentsPage';
+import { ConnectDesignerPage } from '@/src/connect/pages/ConnectDesignerPage';
+import { ConnectEnvironmentsPage } from '@/src/connect/pages/ConnectEnvironmentsPage';
+import { ConnectKaravanPage } from '@/src/connect/pages/ConnectKaravanPage';
+import { ConnectObservabilityPage } from '@/src/connect/pages/ConnectObservabilityPage';
+import { ConnectPipelinesPage } from '@/src/connect/pages/ConnectPipelinesPage';
+import { ConnectPlatformSettingsPage } from '@/src/connect/pages/ConnectPlatformSettingsPage';
+import { ConnectRepositoriesPage } from '@/src/connect/pages/ConnectRepositoriesPage';
+import { ConnectRuntimeConfigPage } from '@/src/connect/pages/ConnectRuntimeConfigPage';
+import { ConnectSecretsPage } from '@/src/connect/pages/ConnectSecretsPage';
+import { ConnectSecurityPage } from '@/src/connect/pages/ConnectSecurityPage';
+import { ForgeProjectsPage } from '@/src/forge/pages/ForgeProjectsPage';
+import { ModulePlaceholder } from '@/src/shared/components/common/ModulePlaceholder';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -41,7 +59,7 @@ function RequireAuth() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#EDF2F8] dark:bg-[#091428]">
+      <div className="torana-canvas flex min-h-screen items-center justify-center">
         <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Checking session...</span>
       </div>
     );
@@ -68,41 +86,30 @@ export function App() {
               {/* Post-login product launcher showing only the Torana tiles */}
               <Route path="/" element={<HomePage />} />
 
-              {/* Product workspaces */}
-              <Route
-                path="/forge"
-                element={
-                  <ProductWorkspacePage
-                    title="Torana Forge"
-                    description="Build, package, and deploy identity extensions and policy workflows."
-                    endpointHint="/api/v1/forge/extensions"
-                    icon={Hammer}
-                    capabilities={[
-                      'Custom authentication hook and script bundles',
-                      'Policy template versioning and release promotion',
-                      'Extension sandbox validation against Spring Boot runtime',
-                      'Deployment history and rollback controls',
-                    ]}
-                  />
-                }
-              />
-              <Route
-                path="/connect"
-                element={
-                  <ProductWorkspacePage
-                    title="Torana Connect"
-                    description="Integrate upstream OIDC, SAML 2.0, SCIM, and enterprise directories."
-                    endpointHint="/api/v1/connect/connectors"
-                    icon={PlugZap}
-                    capabilities={[
-                      'Enterprise OIDC & SAML 2.0 federation bridges',
-                      'SCIM 2.0 inbound/outbound directory sync',
-                      'Inbound attribute transformation rules',
-                      'Connector health probes and certificate rotation',
-                    ]}
-                  />
-                }
-              />
+              {/* Torana Forge workspace shell */}
+              <Route element={<ForgeShell />}>
+                <Route path="/forge" element={<ForgeProjectsPage />} />
+                <Route path="/forge/projects/new" element={<ForgeProjectsPage />} />
+              </Route>
+              {/* Torana Connect integration platform shell */}
+              <Route element={<ConnectShell />}>
+                <Route path="/connect" element={<ConnectDashboardPage />} />
+                <Route path="/connect/applications" element={<ConnectApplicationsPage />} />
+                <Route path="/connect/applications/new" element={<ConnectCreateAppPage />} />
+                <Route path="/connect/applications/:appId" element={<ConnectAppWorkspacePage />} />
+                <Route path="/connect/designer" element={<ConnectDesignerPage />} />
+                <Route path="/connect/karavan" element={<ConnectKaravanPage />} />
+                <Route path="/connect/components" element={<ConnectComponentsPage />} />
+                <Route path="/connect/repositories" element={<ConnectRepositoriesPage />} />
+                <Route path="/connect/environments" element={<ConnectEnvironmentsPage />} />
+                <Route path="/connect/deployments" element={<ConnectDeploymentsPage />} />
+                <Route path="/connect/pipelines" element={<ConnectPipelinesPage />} />
+                <Route path="/connect/observability" element={<ConnectObservabilityPage />} />
+                <Route path="/connect/security" element={<ConnectSecurityPage />} />
+                <Route path="/connect/secrets" element={<ConnectSecretsPage />} />
+                <Route path="/connect/runtime-config" element={<ConnectRuntimeConfigPage />} />
+                <Route path="/connect/settings" element={<ConnectPlatformSettingsPage />} />
+              </Route>
               <Route
                 path="/discovery"
                 element={
@@ -144,6 +151,7 @@ export function App() {
 
                 <Route path="/organizations" element={<OrganizationsPage />} />
                 <Route path="/users" element={<UsersPage />} />
+                <Route path="/agents" element={<AgentsPage />} />
                 <Route path="/roles" element={<RolesPage />} />
                 <Route path="/app-registrations" element={<AppRegistrationsPage />} />
                 <Route path="/providers" element={<ProvidersPage />} />

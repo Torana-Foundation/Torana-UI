@@ -6,21 +6,60 @@
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-sidebar: #0B1324;
-  --color-sidebar-hover: #131F38;
-  --color-sidebar-active: #1C2B4B;
-  --color-sidebar-border: #1B2842;
+  --color-sidebar: #131317;
+  --color-sidebar-hover: #212129;
+  --color-sidebar-active: #272730;
+  --color-sidebar-border: #26262f;
+
+  --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  color-scheme: light;
+  --torana-canvas: #eef2f7;
+  --torana-canvas-accent: rgba(0, 87, 255, 0.045);
+  --torana-surface: #ffffff;
+  --torana-surface-soft: #f6f9fd;
+  --torana-border: #d5dfee;
+  --torana-shadow-card: 0 1px 2px rgba(7, 11, 20, 0.04), 0 8px 24px -14px rgba(15, 33, 71, 0.14);
+  --torana-shadow-card-hover: 0 2px 6px rgba(7, 11, 20, 0.05), 0 14px 32px -16px rgba(0, 87, 255, 0.18);
+  --torana-scrollbar-track: transparent;
+  --torana-scrollbar-thumb: rgba(100, 116, 139, 0.28);
+  --torana-scrollbar-thumb-hover: rgba(71, 85, 105, 0.45);
+}
+
+.dark {
+  color-scheme: dark;
+  --torana-canvas: #0f0f12;
+  --torana-canvas-accent: rgba(255, 255, 255, 0.025);
+  --torana-surface: #18181d;
+  --torana-surface-soft: #141418;
+  --torana-border: #282832;
+  --torana-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 30px -18px rgba(0, 0, 0, 0.72);
+  --torana-shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 16px 38px -18px rgba(0, 0, 0, 0.8);
+  --torana-scrollbar-track: transparent;
+  --torana-scrollbar-thumb: rgba(161, 161, 170, 0.24);
+  --torana-scrollbar-thumb-hover: rgba(161, 161, 170, 0.4);
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
   html,
   body,
   #root {
-    height: 100%;
+    min-height: 100%;
   }
 
   body {
     font-family: var(--font-sans);
+    background-color: var(--torana-canvas);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   h1,
@@ -28,5 +67,171 @@
   h3,
   h4 {
     font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  /* Refined thin scrollbars synced to theme */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--torana-scrollbar-thumb) var(--torana-scrollbar-track);
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: var(--torana-scrollbar-track);
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--torana-scrollbar-thumb);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--torana-scrollbar-thumb-hover);
+  }
+
+  select {
+    transition: border-color 160ms var(--ease-fluid), box-shadow 160ms var(--ease-fluid), background-color 160ms var(--ease-fluid);
+  }
+}
+
+/* Subtle architectural atmospheric backdrop for workspace canvases */
+.torana-canvas {
+  background-color: var(--torana-canvas);
+  background-image:
+    radial-gradient(64rem 34rem at 18% -10%, var(--torana-canvas-accent), transparent 60%),
+    radial-gradient(52rem 28rem at 92% 0%, rgba(14, 165, 233, 0.035), transparent 58%);
+  background-attachment: fixed;
+}
+
+.dark .torana-canvas {
+  background-color: #0f0f12;
+  background-image:
+    radial-gradient(58rem 30rem at 20% -14%, rgba(255, 255, 255, 0.028), transparent 58%),
+    radial-gradient(48rem 26rem at 86% -12%, rgba(255, 255, 255, 0.016), transparent 60%);
+}
+
+/* Auth canvas — white in light mode, flat rich charcoal in dark mode (zero logo glow) */
+.torana-auth-canvas {
+  background-color: #ffffff;
+  background-image: none;
+}
+
+.dark .torana-auth-canvas {
+  background-color: #0f0f12;
+  background-image: none;
+}
+
+/* Compositor-only smooth page & panel entrance */
+@keyframes torana-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes torana-sheet-in {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes torana-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes torana-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-page-enter {
+  animation: torana-page-enter 260ms var(--ease-fluid) both;
+}
+
+.animate-sheet-in {
+  animation: torana-sheet-in 260ms var(--ease-fluid) both;
+}
+
+.animate-overlay-in {
+  animation: torana-overlay-in 200ms var(--ease-fluid) both;
+}
+
+.torana-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(213, 223, 238, 0.72) 25%,
+    rgba(232, 239, 249, 0.96) 50%,
+    rgba(213, 223, 238, 0.72) 75%
+  );
+  background-size: 200% 100%;
+  animation: torana-shimmer 1.6s ease-in-out infinite;
+}
+
+.dark .torana-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(20, 20, 25, 0.9) 25%,
+    rgba(32, 32, 40, 0.95) 50%,
+    rgba(20, 20, 25, 0.9) 75%
+  );
+  background-size: 200% 100%;
+}
+
+/* Smooth theme elevation tokens */
+.torana-card {
+  box-shadow: var(--torana-shadow-card);
+}
+
+.torana-card-interactive {
+  box-shadow: var(--torana-shadow-card);
+  transition:
+    transform 200ms var(--ease-fluid),
+    border-color 200ms var(--ease-fluid),
+    background-color 200ms var(--ease-fluid),
+    box-shadow 220ms var(--ease-fluid);
+}
+
+.torana-card-interactive:hover {
+  box-shadow: var(--torana-shadow-card-hover);
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-page-enter,
+  .animate-sheet-in,
+  .animate-overlay-in,
+  .torana-skeleton {
+    animation: none !important;
+  }
+
+  .torana-card-interactive {
+    transition: none !important;
   }
 }

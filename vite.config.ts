@@ -7,6 +7,30 @@ import {defineConfig, loadEnv} from 'vite';
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, process.cwd(), '');
   const proxyTarget = env.VITE_DEV_PROXY_TARGET?.trim();
+  const karavanProxyTarget = env.VITE_KARAVAN_PROXY_TARGET?.trim();
+
+  const devProxy: Record<string, any> = {};
+  if (proxyTarget) {
+    devProxy['/api'] = {
+      target: proxyTarget,
+      changeOrigin: true,
+      secure: false,
+    };
+    devProxy['/oauth2'] = {
+      target: proxyTarget,
+      changeOrigin: true,
+      secure: false,
+    };
+  }
+  if (karavanProxyTarget) {
+    devProxy['/karavan'] = {
+      target: karavanProxyTarget,
+      changeOrigin: true,
+      secure: false,
+      ws: true,
+      rewrite: (reqPath: string) => reqPath.replace(/^\/karavan/, '') || '/',
+    };
+  }
 
   return {
     plugins: [
@@ -48,21 +72,8 @@ export default defineConfig(({mode}) => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
-      // Optional dev proxy for backend developers (set VITE_DEV_PROXY_TARGET in .env.local).
-      proxy: proxyTarget
-        ? {
-            '/api': {
-              target: proxyTarget,
-              changeOrigin: true,
-              secure: false,
-            },
-            '/oauth2': {
-              target: proxyTarget,
-              changeOrigin: true,
-              secure: false,
-            },
-          }
-        : undefined,
+      // Optional dev proxy for backend developers (set VITE_DEV_PROXY_TARGET / VITE_KARAVAN_PROXY_TARGET in .env.local).
+      proxy: Object.keys(devProxy).length > 0 ? devProxy : undefined,
     },
   };
 });
