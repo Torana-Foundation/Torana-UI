@@ -16,6 +16,7 @@ import { AppRegistrationsPage } from '@/src/identity/pages/AppRegistrationsPage'
 import { DashboardPage } from '@/src/identity/pages/DashboardPage';
 import { HomePage } from '@/src/shared/pages/HomePage';
 import { JwksHubPage } from '@/src/identity/pages/JwksHubPage';
+import { AuthCallbackPage } from '@/src/auth/pages/AuthCallbackPage';
 import { LoginPage } from '@/src/auth/pages/LoginPage';
 import { OrganizationsPage } from '@/src/identity/pages/OrganizationsPage';
 import { PlaygroundPage } from '@/src/identity/pages/PlaygroundPage';
@@ -81,6 +82,7 @@ export function App() {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignUpPage />} />
+            <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
             <Route element={<RequireAuth />}>
               {/* Post-login product launcher showing only the Torana tiles */}

@@ -14,6 +14,7 @@ interface AuthContextValue {
   loginWithEmail: (payload: EmailLoginPayload) => Promise<void>;
   signUpWithEmail: (payload: SignUpPayload) => Promise<void>;
   loginWithProvider: (provider: Extract<AuthProviderType, 'torana' | 'google' | 'github'>) => Promise<void>;
+  completeOAuthCallback: (state: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -74,6 +75,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const completeOAuthCallback = useCallback(async (state: string, code: string) => {
+    const nextOperator = await authService.handleCallback(state, code);
+    setOperator(nextOperator);
+  }, []);
+
   const logout = useCallback(async () => {
     await authService.logout();
     setOperator(null);
@@ -86,9 +92,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loginWithEmail,
       signUpWithEmail,
       loginWithProvider,
+      completeOAuthCallback,
       logout,
     }),
-    [operator, isLoading, loginWithEmail, signUpWithEmail, loginWithProvider, logout]
+    [operator, isLoading, loginWithEmail, signUpWithEmail, loginWithProvider, completeOAuthCallback, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

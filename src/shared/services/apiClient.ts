@@ -56,18 +56,7 @@ export function buildApiUrl(path: string, params?: RequestOptions['params']): st
 }
 
 /**
- * Builds the browser redirect URL for Spring Security OAuth2 authorization initiation.
- */
-export function buildOAuthAuthorizationUrl(provider: string): string {
-  const path = API_ENDPOINTS.auth.oauthAuthorize(provider);
-  if (!API_CONFIG.oauthBaseUrl) {
-    return path;
-  }
-  return `${API_CONFIG.oauthBaseUrl}${path}`;
-}
-
-/**
- * HTTP client prepared for Spring Boot REST APIs (BFF cookies or Bearer headers).
+ * HTTP client prepared for Torana REST APIs (Bearer access token or HttpOnly cookies).
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const {

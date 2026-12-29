@@ -4,29 +4,38 @@ import {
   API_ENDPOINTS,
   ApiError,
   apiRequest,
-  buildOAuthAuthorizationUrl,
+  buildApiUrl,
 } from '@/src/shared/services/apiClient';
 import type {
   AuthProviderType,
   ConsoleOperator,
   EmailLoginPayload,
   SignUpPayload,
+  ToranaAuthenticationProvider,
+  ToranaAuthorizationRequestMetadata,
+  ToranaAuthorizationResponseMetadata,
+  ToranaRequestMetaData,
+  ToranaResponseMetaData,
   ToranaSessionMetadata,
 } from '@/src/auth/types/auth';
 
 const SESSION_STORAGE_KEY = 'torana_console_session';
 const ACCESS_TOKEN_STORAGE_KEY = 'torana_access_token';
+const REFRESH_TOKEN_STORAGE_KEY = 'torana_refresh_token';
 const UNIMPLEMENTED_STATUS_CODES = new Set([404, 405, 501]);
 
 type AuthApiResponse =
   | ToranaSessionMetadata
-  | (ConsoleOperator & { accessToken?: string; token?: string })
+  | ToranaResponseMetaData
+  | (ConsoleOperator & { accessToken?: string; refreshToken?: string; token?: string })
   | {
       accessToken?: string;
+      refreshToken?: string;
       token?: string;
       operator?: ConsoleOperator;
       user?: ConsoleOperator;
       session?: ToranaSessionMetadata;
+      redirectUrl?: string;
     };
 
 function isToranaSessionMetadata(value: unknown): value is ToranaSessionMetadata {
@@ -49,6 +58,14 @@ function formatNameFromSubject(subject: string): string {
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
   return formatted || 'Torana Operator';
+}
+
+function mapProviderToBackend(
+  provider: Extract<AuthProviderType, 'torana' | 'google' | 'github'>
+): ToranaAuthenticationProvider {
+  if (provider === 'google') return 'GOOGLE';
+  if (provider === 'github') return 'GITHUB';
+  return 'LOCAL';
 }
 
 function mapSessionMetadataToOperator(
@@ -102,21 +119,21 @@ function writeStoredSession(operator: ConsoleOperator | null): void {
   }
 }
 
-function readAccessToken(): string | null {
+function readStorageItem(key: string): string | null {
   try {
-    const token = sessionStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
-    return token && token.trim() ? token.trim() : null;
+    const value = sessionStorage.getItem(key);
+    return value && value.trim() ? value.trim() : null;
   } catch {
     return null;
   }
 }
 
-function writeAccessToken(token: string | null): void {
+function writeStorageItem(key: string, value: string | null): void {
   try {
-    if (token && token.trim()) {
-      sessionStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, token.trim());
+    if (value && value.trim()) {
+      sessionStorage.setItem(key, value.trim());
     } else {
-      sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+      sessionStorage.removeItem(key);
     }
   } catch {
     // Ignore storage errors in restricted environments
@@ -124,8 +141,25 @@ function writeAccessToken(token: string | null): void {
 }
 
 function clearStoredAuth(): void {
-  writeAccessToken(null);
+  writeStorageItem(ACCESS_TOKEN_STORAGE_KEY, null);
+  writeStorageItem(REFRESH_TOKEN_STORAGE_KEY, null);
   writeStoredSession(null);
+}
+
+function storeTokens(accessToken: string | null | undefined, refreshToken: string | null | undefined): void {
+  if (accessToken) {
+    writeStorageItem(ACCESS_TOKEN_STORAGE_KEY, accessToken);
+  }
+  if (refreshToken) {
+    writeStorageItem(REFRESH_TOKEN_STORAGE_KEY, refreshToken);
+  }
+}
+
+function createOAuthState(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `torana-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function extractAuthPayload(
@@ -134,6 +168,8 @@ function extractAuthPayload(
 ): {
   operator: ConsoleOperator | null;
   accessToken: string | null;
+  refreshToken: string | null;
+  redirectUrl: string | null;
 } {
   const rec = response as Record<string, unknown>;
   const accessToken =
@@ -142,48 +178,119 @@ function extractAuthPayload(
       : typeof rec.token === 'string'
         ? rec.token
         : null;
+  const refreshToken = typeof rec.refreshToken === 'string' ? rec.refreshToken : null;
+  const redirectUrl = typeof rec.redirectUrl === 'string' ? rec.redirectUrl : null;
 
   if (isToranaSessionMetadata(response)) {
     if (isSessionExpired(response.expiresAt)) {
-      return { operator: null, accessToken: null };
+      return { operator: null, accessToken: null, refreshToken: null, redirectUrl: null };
     }
-    return { operator: mapSessionMetadataToOperator(response, cached), accessToken };
+    return {
+      operator: mapSessionMetadataToOperator(response, cached),
+      accessToken,
+      refreshToken,
+      redirectUrl,
+    };
   }
 
   if ('session' in response && isToranaSessionMetadata(response.session)) {
     if (isSessionExpired(response.session.expiresAt)) {
-      return { operator: null, accessToken: null };
+      return { operator: null, accessToken: null, refreshToken: null, redirectUrl: null };
     }
-    return { operator: mapSessionMetadataToOperator(response.session, cached), accessToken };
+    return {
+      operator: mapSessionMetadataToOperator(response.session, cached),
+      accessToken,
+      refreshToken,
+      redirectUrl,
+    };
   }
 
   if ('operator' in response && response.operator) {
-    return { operator: response.operator, accessToken };
+    return { operator: response.operator, accessToken, refreshToken, redirectUrl };
   }
   if ('user' in response && response.user) {
-    return { operator: response.user, accessToken };
+    return { operator: response.user, accessToken, refreshToken, redirectUrl };
   }
-  return { operator: response as ConsoleOperator, accessToken };
+  if (typeof rec.id === 'string' && typeof rec.email === 'string') {
+    return { operator: response as ConsoleOperator, accessToken, refreshToken, redirectUrl };
+  }
+  return { operator: null, accessToken, refreshToken, redirectUrl };
 }
 
-// Automatically send Authorization: Bearer <token> when an access token is stored.
+/**
+ * Posts ToranaRequestMetaData to `/auth/v1/login` or `/auth/v1/login/local`.
+ * Handles both JSON token responses (200) and backend redirects (302).
+ */
+async function postLoginRequest(
+  endpoint: string,
+  payload: ToranaRequestMetaData
+): Promise<{
+  response: AuthApiResponse | null;
+  redirectLocation: string | null;
+}> {
+  const res = await fetch(buildApiUrl(endpoint), {
+    method: 'POST',
+    credentials: API_CONFIG.credentials,
+    redirect: 'manual',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) {
+    const location = res.headers.get('Location');
+    return { response: null, redirectLocation: location };
+  }
+
+  if (!res.ok) {
+    let message = `Authentication failed with status ${res.status}`;
+    try {
+      const body = (await res.json()) as { message?: string; detail?: string; error?: string };
+      message = body.message ?? body.detail ?? body.error ?? message;
+    } catch {
+      // Ignore non-JSON error bodies
+    }
+    throw new ApiError(message, res.status);
+  }
+
+  const contentType = res.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) {
+    const text = await res.text();
+    return {
+      response: text ? (JSON.parse(text) as AuthApiResponse) : null,
+      redirectLocation: null,
+    };
+  }
+
+  return {
+    response: (await res.json()) as AuthApiResponse,
+    redirectLocation: null,
+  };
+}
+
+// Automatically send Authorization: Bearer <accessToken> when a token is stored.
 registerAuthHeaderProvider((): Record<string, string> => {
-  const token = readAccessToken();
+  const token = readStorageItem(ACCESS_TOKEN_STORAGE_KEY);
   if (!token) return {};
   return { Authorization: `Bearer ${token}` };
 });
 
 /**
- * Auth service adapter for Spring Boot BFF session & OAuth2 endpoints.
- * React does not perform credential verification or token issuance.
+ * Auth service adapter aligned with the Torana backend OpenAPI contract (`/auth/v1/*`).
  */
 export const authService = {
   getAccessToken(): string | null {
-    return readAccessToken();
+    return readStorageItem(ACCESS_TOKEN_STORAGE_KEY);
   },
 
   setAccessToken(token: string | null): void {
-    writeAccessToken(token);
+    writeStorageItem(ACCESS_TOKEN_STORAGE_KEY, token);
+  },
+
+  getRefreshToken(): string | null {
+    return readStorageItem(REFRESH_TOKEN_STORAGE_KEY);
   },
 
   clearSession(): void {
@@ -206,14 +313,15 @@ export const authService = {
         skipAuthRedirect: true,
       });
       if (response) {
-        const { operator, accessToken } = extractAuthPayload(response, readStoredSession());
+        const { operator, accessToken, refreshToken } = extractAuthPayload(
+          response,
+          readStoredSession()
+        );
         if (!operator) {
           clearStoredAuth();
           return null;
         }
-        if (accessToken) {
-          writeAccessToken(accessToken);
-        }
+        storeTokens(accessToken, refreshToken);
         writeStoredSession(operator);
         return operator;
       }
@@ -221,13 +329,12 @@ export const authService = {
       return null;
     } catch (err) {
       if (err instanceof ApiError) {
-        // Missing/invalid/expired token — clear auth state so RequireAuth redirects to /login.
+        // Missing, malformed, expired, or unknown bearer token — force re-login.
         if (err.status === 401 || err.status === 403) {
           clearStoredAuth();
           return null;
         }
-        // Endpoint not implemented yet — preserve the last logged-in UI profile
-        // until GET /auth/v1/session is added on the backend.
+        // Endpoint not implemented yet — preserve cached profile.
         if (UNIMPLEMENTED_STATUS_CODES.has(err.status)) {
           return readStoredSession();
         }
@@ -237,41 +344,74 @@ export const authService = {
   },
 
   async loginWithEmail(payload: EmailLoginPayload): Promise<ConsoleOperator> {
+    const email = payload.email.trim();
+    const orgID = payload.orgID?.trim() || API_CONFIG.defaultOrgId;
+
     if (API_CONFIG.useMocks) {
       await new Promise((resolve) => setTimeout(resolve, 260));
-      const localPart = payload.email.split('@')[0] || 'Operator';
-      const formattedName = localPart
-        .split(/[._-]+/)
-        .filter(Boolean)
-        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-        .join(' ');
-
       const operator: ConsoleOperator = {
         id: 'op-mock-email',
-        name: formattedName || 'IAM Operator',
-        email: payload.email.trim(),
-        organization: 'Torana Platform',
+        name: formatNameFromSubject(email),
+        email,
+        organization: orgID === 'torana-default' ? 'Torana Platform' : orgID,
         provider: 'credentials',
       };
       writeStoredSession(operator);
       return operator;
     }
 
-    const response = await apiRequest<AuthApiResponse>(API_ENDPOINTS.auth.login, {
-      method: 'POST',
-      body: payload,
-      skipAuthRedirect: true,
-    });
-    const { operator, accessToken } = extractAuthPayload(response);
-    if (!operator) {
-      clearStoredAuth();
-      throw new ApiError('Session expired or invalid response from server.', 401);
+    const requestBody: ToranaRequestMetaData = {
+      authenticationProvider: 'LOCAL',
+      actorType: 'HUMAN',
+      requestedBy: email,
+      requestedFor: email,
+      state: createOAuthState(),
+      orgID,
+    };
+
+    const { response, redirectLocation } = await postLoginRequest(
+      API_ENDPOINTS.auth.loginLocal,
+      requestBody
+    );
+
+    if (redirectLocation) {
+      window.location.assign(redirectLocation);
+      throw new ApiError('Redirecting to authentication provider...', 302);
     }
-    if (accessToken) {
-      writeAccessToken(accessToken);
+
+    const fallbackProfile: ConsoleOperator = {
+      id: email,
+      name: formatNameFromSubject(email),
+      email,
+      organization: orgID,
+      provider: 'credentials',
+      orgId: orgID,
+    };
+
+    if (response) {
+      const { operator, accessToken, refreshToken, redirectUrl } = extractAuthPayload(
+        response,
+        fallbackProfile
+      );
+      if (redirectUrl) {
+        window.location.assign(redirectUrl);
+        throw new ApiError('Redirecting to authentication provider...', 302);
+      }
+      storeTokens(accessToken, refreshToken);
+      if (operator) {
+        writeStoredSession(operator);
+        return operator;
+      }
+      if (accessToken) {
+        writeStoredSession(fallbackProfile);
+        const sessionOperator = await this.getSession();
+        return sessionOperator ?? fallbackProfile;
+      }
     }
-    writeStoredSession(operator);
-    return operator;
+
+    writeStoredSession(fallbackProfile);
+    const sessionOperator = await this.getSession();
+    return sessionOperator ?? fallbackProfile;
   },
 
   async signUpWithEmail(payload: SignUpPayload): Promise<ConsoleOperator> {
@@ -288,21 +428,12 @@ export const authService = {
       return operator;
     }
 
-    const response = await apiRequest<AuthApiResponse>(API_ENDPOINTS.auth.register, {
-      method: 'POST',
-      body: payload,
-      skipAuthRedirect: true,
+    // Backend OpenAPI spec currently shares /auth/v1/login/local for local auth.
+    return this.loginWithEmail({
+      email: payload.email,
+      password: payload.password,
+      orgID: payload.organization.trim() || API_CONFIG.defaultOrgId,
     });
-    const { operator, accessToken } = extractAuthPayload(response);
-    if (!operator) {
-      clearStoredAuth();
-      throw new ApiError('Session expired or invalid response from server.', 401);
-    }
-    if (accessToken) {
-      writeAccessToken(accessToken);
-    }
-    writeStoredSession(operator);
-    return operator;
   },
 
   async loginWithOAuthProvider(
@@ -342,23 +473,102 @@ export const authService = {
       return operator;
     }
 
-    window.location.assign(buildOAuthAuthorizationUrl(provider));
-    return null;
+    const requestBody: ToranaRequestMetaData = {
+      authenticationProvider: mapProviderToBackend(provider),
+      actorType: 'HUMAN',
+      state: createOAuthState(),
+      orgID: API_CONFIG.defaultOrgId,
+    };
+
+    const { response, redirectLocation } = await postLoginRequest(
+      API_ENDPOINTS.auth.login,
+      requestBody
+    );
+
+    if (redirectLocation) {
+      window.location.assign(redirectLocation);
+      return null;
+    }
+
+    if (response) {
+      const { operator, accessToken, refreshToken, redirectUrl } = extractAuthPayload(
+        response,
+        readStoredSession()
+      );
+      if (redirectUrl) {
+        window.location.assign(redirectUrl);
+        return null;
+      }
+      storeTokens(accessToken, refreshToken);
+      if (operator) {
+        writeStoredSession(operator);
+        return operator;
+      }
+      if (accessToken) {
+        return await this.getSession();
+      }
+    }
+
+    return await this.getSession();
+  },
+
+  async handleCallback(state: string, code: string): Promise<ConsoleOperator | null> {
+    if (API_CONFIG.useMocks) {
+      return readStoredSession();
+    }
+
+    const response = await apiRequest<ToranaResponseMetaData>(API_ENDPOINTS.auth.callback, {
+      method: 'GET',
+      params: { state, code },
+      skipAuthRedirect: true,
+    });
+
+    storeTokens(response?.accessToken, response?.refreshToken);
+    if (!response?.accessToken) {
+      throw new ApiError(response?.message ?? 'No access token returned by callback.', 401);
+    }
+
+    return await this.getSession();
+  },
+
+  async validateToken(accessToken?: string): Promise<ToranaResponseMetaData> {
+    const token = accessToken ?? readStorageItem(ACCESS_TOKEN_STORAGE_KEY) ?? '';
+    return apiRequest<ToranaResponseMetaData>(API_ENDPOINTS.auth.validate, {
+      method: 'POST',
+      skipAuthRedirect: true,
+      body: {
+        authenticationProvider: 'LOCAL',
+        orgID: API_CONFIG.defaultOrgId,
+        accessToken: token,
+      } satisfies ToranaRequestMetaData,
+    });
+  },
+
+  async refreshToken(refreshToken?: string): Promise<ToranaResponseMetaData> {
+    const token = refreshToken ?? readStorageItem(REFRESH_TOKEN_STORAGE_KEY) ?? '';
+    const response = await apiRequest<ToranaResponseMetaData>(API_ENDPOINTS.auth.refresh, {
+      method: 'POST',
+      skipAuthRedirect: true,
+      body: {
+        authenticationProvider: 'LOCAL',
+        orgID: API_CONFIG.defaultOrgId,
+        refreshToken: token,
+      } satisfies ToranaRequestMetaData,
+    });
+    storeTokens(response?.accessToken, response?.refreshToken);
+    return response;
+  },
+
+  async authorise(
+    payload: ToranaAuthorizationRequestMetadata
+  ): Promise<ToranaAuthorizationResponseMetadata> {
+    return apiRequest<ToranaAuthorizationResponseMetadata>(API_ENDPOINTS.auth.authorise, {
+      method: 'POST',
+      body: payload,
+    });
   },
 
   async logout(): Promise<void> {
-    if (API_CONFIG.useMocks) {
-      clearStoredAuth();
-      return;
-    }
-
-    try {
-      await apiRequest<void>(API_ENDPOINTS.auth.logout, {
-        method: 'POST',
-        skipAuthRedirect: true,
-      });
-    } finally {
-      clearStoredAuth();
-    }
+    clearStoredAuth();
   },
 };

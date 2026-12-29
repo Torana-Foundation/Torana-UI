@@ -23,19 +23,20 @@ function parseCredentialsEnv(value: string | undefined): RequestCredentials {
   return 'include';
 }
 
-const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api').trim();
-const normalizedBaseUrl = rawBaseUrl.replace(/\/+$/, '') || '/api';
+const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080').trim();
+const normalizedBaseUrl = rawBaseUrl.replace(/\/+$/, '') || 'http://localhost:8080';
 
 const rawOAuthBaseUrl = import.meta.env.VITE_OAUTH_BASE_URL?.trim();
 const derivedOAuthBaseUrl =
-  (rawOAuthBaseUrl ? rawOAuthBaseUrl.replace(/\/+$/, '') : '') ||
-  normalizedBaseUrl.replace(/\/api\/?$/, '');
+  (rawOAuthBaseUrl ? rawOAuthBaseUrl.replace(/\/+$/, '') : '') || normalizedBaseUrl;
 
 export const API_CONFIG = {
   /** Base URL for REST calls (supports absolute URLs or relative paths like "/api"). */
   baseUrl: normalizedBaseUrl,
-  /** Base origin used for full-page OAuth2 authorization redirects. */
+  /** Base origin used for OAuth2 redirects. */
   oauthBaseUrl: derivedOAuthBaseUrl,
+  /** Default organization ID sent in ToranaRequestMetaData when none is entered. */
+  defaultOrgId: (import.meta.env.VITE_DEFAULT_ORG_ID ?? 'torana-default').trim() || 'torana-default',
   /** Set VITE_USE_MOCKS=false in .env.local to send requests to the real backend. */
   useMocks: parseBooleanEnv(import.meta.env.VITE_USE_MOCKS, true),
   /** Set VITE_AUTH_SESSION_ENDPOINT_ENABLED=false until your backend implements GET /auth/v1/session. */
@@ -55,10 +56,16 @@ export const API_CONFIG = {
 export const API_ENDPOINTS = {
   auth: {
     session: '/auth/v1/session',
-    login: '/v1/auth/login',
-    register: '/v1/auth/register',
-    logout: '/v1/auth/logout',
-    oauthAuthorize: (provider: string) => `/oauth2/authorization/${encodeURIComponent(provider)}`,
+    login: '/auth/v1/login',
+    loginLocal: '/auth/v1/login/local',
+    callback: '/auth/v1/callback',
+    validate: '/auth/v1/validate',
+    refresh: '/auth/v1/refresh',
+    authorise: '/auth/v1/authorise',
+    jwks: '/.well-known/jwks.json',
+    // Fallback endpoints not yet exposed in the OpenAPI spec:
+    register: '/auth/v1/login/local',
+    logout: '/auth/v1/logout',
   },
   dashboard: {
     overview: '/v1/dashboard/overview',
