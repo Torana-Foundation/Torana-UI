@@ -1,3 +1,4 @@
+import { registerAuthHeaderProvider } from '@/src/shared/config/apiConfig';
 import {
   API_CONFIG,
   API_ENDPOINTS,
@@ -10,10 +11,74 @@ import type {
   ConsoleOperator,
   EmailLoginPayload,
   SignUpPayload,
+  ToranaSessionMetadata,
 } from '@/src/auth/types/auth';
 
 const SESSION_STORAGE_KEY = 'torana_console_session';
+const ACCESS_TOKEN_STORAGE_KEY = 'torana_access_token';
 const UNIMPLEMENTED_STATUS_CODES = new Set([404, 405, 501]);
+
+type AuthApiResponse =
+  | ToranaSessionMetadata
+  | (ConsoleOperator & { accessToken?: string; token?: string })
+  | {
+      accessToken?: string;
+      token?: string;
+      operator?: ConsoleOperator;
+      user?: ConsoleOperator;
+      session?: ToranaSessionMetadata;
+    };
+
+function isToranaSessionMetadata(value: unknown): value is ToranaSessionMetadata {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.sessionId === 'string' && typeof candidate.subject === 'string';
+}
+
+function isSessionExpired(expiresAt: string | undefined): boolean {
+  if (!expiresAt) return false;
+  const expiresMs = Date.parse(expiresAt);
+  return Number.isFinite(expiresMs) && expiresMs <= Date.now();
+}
+
+function formatNameFromSubject(subject: string): string {
+  const localPart = subject.includes('@') ? subject.split('@')[0] : subject;
+  const formatted = localPart
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+  return formatted || 'Torana Operator';
+}
+
+function mapSessionMetadataToOperator(
+  meta: ToranaSessionMetadata,
+  cached: ConsoleOperator | null
+): ConsoleOperator {
+  const matchesCached =
+    cached !== null &&
+    (cached.id === meta.subject ||
+      cached.email.toLowerCase() === meta.subject.toLowerCase() ||
+      cached.sessionId === meta.sessionId);
+
+  const email = matchesCached
+    ? cached.email
+    : meta.subject.includes('@')
+      ? meta.subject
+      : '';
+
+  return {
+    id: meta.subject,
+    name: matchesCached ? cached.name : formatNameFromSubject(meta.subject),
+    email,
+    organization: matchesCached ? cached.organization : meta.orgId || 'Torana Platform',
+    provider: matchesCached ? cached.provider : 'torana',
+    sessionId: meta.sessionId,
+    orgId: meta.orgId,
+    sessionCreatedAt: meta.createdAt,
+    sessionExpiresAt: meta.expiresAt,
+  };
+}
 
 function readStoredSession(): ConsoleOperator | null {
   try {
@@ -37,35 +102,132 @@ function writeStoredSession(operator: ConsoleOperator | null): void {
   }
 }
 
+function readAccessToken(): string | null {
+  try {
+    const token = sessionStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+    return token && token.trim() ? token.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeAccessToken(token: string | null): void {
+  try {
+    if (token && token.trim()) {
+      sessionStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, token.trim());
+    } else {
+      sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+}
+
+function clearStoredAuth(): void {
+  writeAccessToken(null);
+  writeStoredSession(null);
+}
+
+function extractAuthPayload(
+  response: AuthApiResponse,
+  cached: ConsoleOperator | null = null
+): {
+  operator: ConsoleOperator | null;
+  accessToken: string | null;
+} {
+  const rec = response as Record<string, unknown>;
+  const accessToken =
+    typeof rec.accessToken === 'string'
+      ? rec.accessToken
+      : typeof rec.token === 'string'
+        ? rec.token
+        : null;
+
+  if (isToranaSessionMetadata(response)) {
+    if (isSessionExpired(response.expiresAt)) {
+      return { operator: null, accessToken: null };
+    }
+    return { operator: mapSessionMetadataToOperator(response, cached), accessToken };
+  }
+
+  if ('session' in response && isToranaSessionMetadata(response.session)) {
+    if (isSessionExpired(response.session.expiresAt)) {
+      return { operator: null, accessToken: null };
+    }
+    return { operator: mapSessionMetadataToOperator(response.session, cached), accessToken };
+  }
+
+  if ('operator' in response && response.operator) {
+    return { operator: response.operator, accessToken };
+  }
+  if ('user' in response && response.user) {
+    return { operator: response.user, accessToken };
+  }
+  return { operator: response as ConsoleOperator, accessToken };
+}
+
+// Automatically send Authorization: Bearer <token> when an access token is stored.
+registerAuthHeaderProvider((): Record<string, string> => {
+  const token = readAccessToken();
+  if (!token) return {};
+  return { Authorization: `Bearer ${token}` };
+});
+
 /**
  * Auth service adapter for Spring Boot BFF session & OAuth2 endpoints.
  * React does not perform credential verification or token issuance.
  */
 export const authService = {
+  getAccessToken(): string | null {
+    return readAccessToken();
+  },
+
+  setAccessToken(token: string | null): void {
+    writeAccessToken(token);
+  },
+
+  clearSession(): void {
+    clearStoredAuth();
+  },
+
   async getSession(): Promise<ConsoleOperator | null> {
     if (API_CONFIG.useMocks || !API_CONFIG.sessionEndpointEnabled) {
-      return readStoredSession();
+      const cached = readStoredSession();
+      if (cached && isSessionExpired(cached.sessionExpiresAt)) {
+        clearStoredAuth();
+        return null;
+      }
+      return cached;
     }
 
     try {
-      const operator = await apiRequest<ConsoleOperator>(API_ENDPOINTS.auth.session, {
+      const response = await apiRequest<AuthApiResponse>(API_ENDPOINTS.auth.session, {
         method: 'GET',
+        skipAuthRedirect: true,
       });
-      if (operator) {
+      if (response) {
+        const { operator, accessToken } = extractAuthPayload(response, readStoredSession());
+        if (!operator) {
+          clearStoredAuth();
+          return null;
+        }
+        if (accessToken) {
+          writeAccessToken(accessToken);
+        }
         writeStoredSession(operator);
         return operator;
       }
-      writeStoredSession(null);
+      clearStoredAuth();
       return null;
     } catch (err) {
       if (err instanceof ApiError) {
-        // Backend explicitly rejected the session — clear any cached profile.
+        // Missing/invalid/expired token — clear auth state so RequireAuth redirects to /login.
         if (err.status === 401 || err.status === 403) {
-          writeStoredSession(null);
+          clearStoredAuth();
           return null;
         }
         // Endpoint not implemented yet — preserve the last logged-in UI profile
-        // until GET /v1/auth/session is added on the backend.
+        // until GET /auth/v1/session is added on the backend.
         if (UNIMPLEMENTED_STATUS_CODES.has(err.status)) {
           return readStoredSession();
         }
@@ -95,10 +257,19 @@ export const authService = {
       return operator;
     }
 
-    const operator = await apiRequest<ConsoleOperator>(API_ENDPOINTS.auth.login, {
+    const response = await apiRequest<AuthApiResponse>(API_ENDPOINTS.auth.login, {
       method: 'POST',
       body: payload,
+      skipAuthRedirect: true,
     });
+    const { operator, accessToken } = extractAuthPayload(response);
+    if (!operator) {
+      clearStoredAuth();
+      throw new ApiError('Session expired or invalid response from server.', 401);
+    }
+    if (accessToken) {
+      writeAccessToken(accessToken);
+    }
     writeStoredSession(operator);
     return operator;
   },
@@ -117,10 +288,19 @@ export const authService = {
       return operator;
     }
 
-    const operator = await apiRequest<ConsoleOperator>(API_ENDPOINTS.auth.register, {
+    const response = await apiRequest<AuthApiResponse>(API_ENDPOINTS.auth.register, {
       method: 'POST',
       body: payload,
+      skipAuthRedirect: true,
     });
+    const { operator, accessToken } = extractAuthPayload(response);
+    if (!operator) {
+      clearStoredAuth();
+      throw new ApiError('Session expired or invalid response from server.', 401);
+    }
+    if (accessToken) {
+      writeAccessToken(accessToken);
+    }
     writeStoredSession(operator);
     return operator;
   },
@@ -168,14 +348,17 @@ export const authService = {
 
   async logout(): Promise<void> {
     if (API_CONFIG.useMocks) {
-      writeStoredSession(null);
+      clearStoredAuth();
       return;
     }
 
     try {
-      await apiRequest<void>(API_ENDPOINTS.auth.logout, { method: 'POST' });
+      await apiRequest<void>(API_ENDPOINTS.auth.logout, {
+        method: 'POST',
+        skipAuthRedirect: true,
+      });
     } finally {
-      writeStoredSession(null);
+      clearStoredAuth();
     }
   },
 };

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authService } from '@/src/auth/services/authService';
+import { registerUnauthorizedHandler } from '@/src/shared/config/apiConfig';
 import type {
   AuthProviderType,
   ConsoleOperator,
@@ -21,6 +22,17 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [operator, setOperator] = useState<ConsoleOperator | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    registerUnauthorizedHandler(() => {
+      authService.clearSession();
+      setOperator(null);
+    });
+
+    return () => {
+      registerUnauthorizedHandler(null);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;

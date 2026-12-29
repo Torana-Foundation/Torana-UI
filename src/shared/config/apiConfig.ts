@@ -38,7 +38,7 @@ export const API_CONFIG = {
   oauthBaseUrl: derivedOAuthBaseUrl,
   /** Set VITE_USE_MOCKS=false in .env.local to send requests to the real backend. */
   useMocks: parseBooleanEnv(import.meta.env.VITE_USE_MOCKS, true),
-  /** Set VITE_AUTH_SESSION_ENDPOINT_ENABLED=false until your backend implements GET /v1/auth/session. */
+  /** Set VITE_AUTH_SESSION_ENDPOINT_ENABLED=false until your backend implements GET /auth/v1/session. */
   sessionEndpointEnabled: parseBooleanEnv(import.meta.env.VITE_AUTH_SESSION_ENDPOINT_ENABLED, true),
   /** Fetch credentials policy: "include" for HttpOnly BFF cookies, "same-origin", or "omit". */
   credentials: parseCredentialsEnv(import.meta.env.VITE_API_CREDENTIALS),
@@ -54,7 +54,7 @@ export const API_CONFIG = {
  */
 export const API_ENDPOINTS = {
   auth: {
-    session: '/v1/auth/session',
+    session: '/auth/v1/session',
     login: '/v1/auth/login',
     register: '/v1/auth/register',
     logout: '/v1/auth/logout',
@@ -152,4 +152,20 @@ export function registerAuthHeaderProvider(provider: AuthHeaderProvider | null):
 export async function resolveDynamicHeaders(): Promise<Record<string, string>> {
   if (!authHeaderProvider) return {};
   return await authHeaderProvider();
+}
+
+export type UnauthorizedHandler = () => void;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+/**
+ * Registers a callback invoked whenever a protected API call returns HTTP 401
+ * so AuthContext can clear the session and force the user to re-login.
+ */
+export function registerUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
+
+export function notifyUnauthorized(): void {
+  unauthorizedHandler?.();
 }

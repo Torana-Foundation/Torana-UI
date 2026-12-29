@@ -1,6 +1,7 @@
 import {
   API_CONFIG,
   API_ENDPOINTS,
+  notifyUnauthorized,
   resolveDynamicHeaders,
 } from '@/src/shared/config/apiConfig';
 import type { ProblemDetail } from '@/src/shared/types/api';
@@ -23,6 +24,8 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   params?: Record<string, string | number | boolean | undefined>;
   timeoutMs?: number;
+  /** Set true on login/register/session-probe calls so a 401 is handled inline instead of redirecting globally. */
+  skipAuthRedirect?: boolean;
 }
 
 /**
@@ -67,7 +70,15 @@ export function buildOAuthAuthorizationUrl(provider: string): string {
  * HTTP client prepared for Spring Boot REST APIs (BFF cookies or Bearer headers).
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { body, params, headers, timeoutMs = API_CONFIG.timeoutMs, signal, ...rest } = options;
+  const {
+    body,
+    params,
+    headers,
+    timeoutMs = API_CONFIG.timeoutMs,
+    signal,
+    skipAuthRedirect = false,
+    ...rest
+  } = options;
 
   const controller = new AbortController();
   const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs);
@@ -110,6 +121,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         problem?.title ??
         problem?.error ??
         `Request failed with status ${response.status}`;
+
+      if (response.status === 401 && !skipAuthRedirect) {
+        notifyUnauthorized();
+      }
 
       throw new ApiError(errorMessage, response.status, problem);
     }
