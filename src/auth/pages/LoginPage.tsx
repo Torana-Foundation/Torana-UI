@@ -56,8 +56,10 @@ export function LoginPage() {
     setErrorMessage(null);
     setPendingProvider(provider);
     try {
-      await loginWithProvider(provider);
-      navigate(redirectTo, { replace: true });
+      const signedIn = await loginWithProvider(provider);
+      if (signedIn) {
+        navigate(redirectTo, { replace: true });
+      }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'OAuth sign-in failed. Please try again.');
     } finally {

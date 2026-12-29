@@ -16,6 +16,11 @@ export default defineConfig(({mode}) => {
       changeOrigin: true,
       secure: false,
     };
+    devProxy['/auth/v1'] = {
+      target: proxyTarget,
+      changeOrigin: true,
+      secure: false,
+    };
     devProxy['/oauth2'] = {
       target: proxyTarget,
       changeOrigin: true,

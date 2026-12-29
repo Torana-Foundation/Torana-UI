@@ -18,6 +18,7 @@ import { HomePage } from '@/src/shared/pages/HomePage';
 import { JwksHubPage } from '@/src/identity/pages/JwksHubPage';
 import { AuthCallbackPage } from '@/src/auth/pages/AuthCallbackPage';
 import { LoginPage } from '@/src/auth/pages/LoginPage';
+import { OAuthCallbackPage } from '@/src/auth/pages/OAuthCallbackPage';
 import { OrganizationsPage } from '@/src/identity/pages/OrganizationsPage';
 import { PlaygroundPage } from '@/src/identity/pages/PlaygroundPage';
 import { ProductWorkspacePage } from '@/src/shared/pages/ProductWorkspacePage';

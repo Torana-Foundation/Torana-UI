@@ -65,6 +65,8 @@ export interface ToranaAuthorizationResponseMetadata {
 export interface ToranaSessionMetadata {
   sessionId: string;
   subject: string;
+  name?: string;
+  email?: string;
   orgId: string;
   createdAt: string;
   expiresAt: string;

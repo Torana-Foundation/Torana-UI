@@ -69,8 +69,10 @@ export function SignUpPage() {
     setErrorMessage(null);
     setPendingProvider(provider);
     try {
-      await loginWithProvider(provider);
-      navigate('/', { replace: true });
+      const signedIn = await loginWithProvider(provider);
+      if (signedIn) {
+        navigate('/', { replace: true });
+      }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'OAuth sign-up failed. Please try again.');
     } finally {
