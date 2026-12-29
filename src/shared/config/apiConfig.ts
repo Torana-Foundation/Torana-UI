@@ -38,6 +38,8 @@ export const API_CONFIG = {
   oauthBaseUrl: derivedOAuthBaseUrl,
   /** Set VITE_USE_MOCKS=false in .env.local to send requests to the real backend. */
   useMocks: parseBooleanEnv(import.meta.env.VITE_USE_MOCKS, true),
+  /** Set VITE_AUTH_SESSION_ENDPOINT_ENABLED=false until your backend implements GET /v1/auth/session. */
+  sessionEndpointEnabled: parseBooleanEnv(import.meta.env.VITE_AUTH_SESSION_ENDPOINT_ENABLED, true),
   /** Fetch credentials policy: "include" for HttpOnly BFF cookies, "same-origin", or "omit". */
   credentials: parseCredentialsEnv(import.meta.env.VITE_API_CREDENTIALS),
   /** Default HTTP request timeout in milliseconds. */

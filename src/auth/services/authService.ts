@@ -1,6 +1,7 @@
 import {
   API_CONFIG,
   API_ENDPOINTS,
+  ApiError,
   apiRequest,
   buildOAuthAuthorizationUrl,
 } from '@/src/shared/services/apiClient';
@@ -11,11 +12,12 @@ import type {
   SignUpPayload,
 } from '@/src/auth/types/auth';
 
-const MOCK_SESSION_KEY = 'torana_console_session';
+const SESSION_STORAGE_KEY = 'torana_console_session';
+const UNIMPLEMENTED_STATUS_CODES = new Set([404, 405, 501]);
 
-function readMockSession(): ConsoleOperator | null {
+function readStoredSession(): ConsoleOperator | null {
   try {
-    const raw = sessionStorage.getItem(MOCK_SESSION_KEY);
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     return JSON.parse(raw) as ConsoleOperator;
   } catch {
@@ -23,12 +25,12 @@ function readMockSession(): ConsoleOperator | null {
   }
 }
 
-function writeMockSession(operator: ConsoleOperator | null): void {
+function writeStoredSession(operator: ConsoleOperator | null): void {
   try {
     if (operator) {
-      sessionStorage.setItem(MOCK_SESSION_KEY, JSON.stringify(operator));
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(operator));
     } else {
-      sessionStorage.removeItem(MOCK_SESSION_KEY);
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
     }
   } catch {
     // Ignore storage errors in restricted environments
@@ -41,13 +43,33 @@ function writeMockSession(operator: ConsoleOperator | null): void {
  */
 export const authService = {
   async getSession(): Promise<ConsoleOperator | null> {
-    if (API_CONFIG.useMocks) {
-      return readMockSession();
+    if (API_CONFIG.useMocks || !API_CONFIG.sessionEndpointEnabled) {
+      return readStoredSession();
     }
 
     try {
-      return await apiRequest<ConsoleOperator>(API_ENDPOINTS.auth.session, { method: 'GET' });
-    } catch {
+      const operator = await apiRequest<ConsoleOperator>(API_ENDPOINTS.auth.session, {
+        method: 'GET',
+      });
+      if (operator) {
+        writeStoredSession(operator);
+        return operator;
+      }
+      writeStoredSession(null);
+      return null;
+    } catch (err) {
+      if (err instanceof ApiError) {
+        // Backend explicitly rejected the session — clear any cached profile.
+        if (err.status === 401 || err.status === 403) {
+          writeStoredSession(null);
+          return null;
+        }
+        // Endpoint not implemented yet — preserve the last logged-in UI profile
+        // until GET /v1/auth/session is added on the backend.
+        if (UNIMPLEMENTED_STATUS_CODES.has(err.status)) {
+          return readStoredSession();
+        }
+      }
       return null;
     }
   },
@@ -69,14 +91,16 @@ export const authService = {
         organization: 'Torana Platform',
         provider: 'credentials',
       };
-      writeMockSession(operator);
+      writeStoredSession(operator);
       return operator;
     }
 
-    return apiRequest<ConsoleOperator>(API_ENDPOINTS.auth.login, {
+    const operator = await apiRequest<ConsoleOperator>(API_ENDPOINTS.auth.login, {
       method: 'POST',
       body: payload,
     });
+    writeStoredSession(operator);
+    return operator;
   },
 
   async signUpWithEmail(payload: SignUpPayload): Promise<ConsoleOperator> {
@@ -89,14 +113,16 @@ export const authService = {
         organization: payload.organization.trim() || 'Torana Platform',
         provider: 'credentials',
       };
-      writeMockSession(operator);
+      writeStoredSession(operator);
       return operator;
     }
 
-    return apiRequest<ConsoleOperator>(API_ENDPOINTS.auth.register, {
+    const operator = await apiRequest<ConsoleOperator>(API_ENDPOINTS.auth.register, {
       method: 'POST',
       body: payload,
     });
+    writeStoredSession(operator);
+    return operator;
   },
 
   async loginWithOAuthProvider(
@@ -132,7 +158,7 @@ export const authService = {
       };
 
       const operator = mockProfiles[provider];
-      writeMockSession(operator);
+      writeStoredSession(operator);
       return operator;
     }
 
@@ -142,10 +168,14 @@ export const authService = {
 
   async logout(): Promise<void> {
     if (API_CONFIG.useMocks) {
-      writeMockSession(null);
+      writeStoredSession(null);
       return;
     }
 
-    await apiRequest<void>(API_ENDPOINTS.auth.logout, { method: 'POST' });
+    try {
+      await apiRequest<void>(API_ENDPOINTS.auth.logout, { method: 'POST' });
+    } finally {
+      writeStoredSession(null);
+    }
   },
 };
