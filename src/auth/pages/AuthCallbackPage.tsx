@@ -8,37 +8,61 @@ import { Button } from '@/src/shared/components/ui/button';
 export function AuthCallbackPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { completeOAuthCallback } = useAuth();
+  const { completeOAuthCallback, refreshSession } = useAuth();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    const code = searchParams.get('code');
-    const state = searchParams.get('state');
-
-    if (!code || !state) {
-      setErrorMessage('Missing authorization code or state parameter.');
+    const oauthError = searchParams.get('error');
+    if (oauthError) {
+      setErrorMessage(oauthError);
       return;
     }
 
+    const code = searchParams.get('code');
+    const state = searchParams.get('state');
+    const provider = searchParams.get('provider');
+
     let active = true;
-    completeOAuthCallback(state, code)
-      .then(() => {
-        if (active) {
-          navigate('/', { replace: true });
-        }
-      })
-      .catch((err) => {
-        if (active) {
-          setErrorMessage(
-            err instanceof Error ? err.message : 'Unable to complete authentication callback.'
-          );
-        }
-      });
+
+    if (code && state) {
+      completeOAuthCallback(state, code)
+        .then(() => {
+          if (active) {
+            navigate('/', { replace: true });
+          }
+        })
+        .catch((err) => {
+          if (active) {
+            setErrorMessage(
+              err instanceof Error ? err.message : 'Unable to complete authentication callback.'
+            );
+          }
+        });
+    } else if (provider) {
+      refreshSession()
+        .then((session) => {
+          if (!active) return;
+          if (session) {
+            navigate('/', { replace: true });
+          } else {
+            setErrorMessage('Unable to verify your session. Please sign in again.');
+          }
+        })
+        .catch((err) => {
+          if (active) {
+            setErrorMessage(
+              err instanceof Error ? err.message : 'Unable to verify your session.'
+            );
+          }
+        });
+    } else {
+      setErrorMessage('Missing authorization code or state parameter.');
+    }
 
     return () => {
       active = false;
     };
-  }, [completeOAuthCallback, navigate, searchParams]);
+  }, [completeOAuthCallback, navigate, refreshSession, searchParams]);
 
   return (
     <AuthLayout
