@@ -78,18 +78,31 @@ function mapSessionMetadataToOperator(
       cached.email.toLowerCase() === meta.subject.toLowerCase() ||
       cached.sessionId === meta.sessionId);
 
-  const email = matchesCached
-    ? cached.email
-    : meta.subject.includes('@')
-      ? meta.subject
-      : '';
+  const email =
+    meta.email?.trim() ||
+    (matchesCached
+      ? cached.email
+      : meta.subject.includes('@')
+        ? meta.subject
+        : '');
+
+  const name =
+    meta.name?.trim() ||
+    (matchesCached ? cached.name : formatNameFromSubject(meta.subject));
+
+  const provider: ConsoleOperator['provider'] =
+    meta.orgId?.toLowerCase() === 'github'
+      ? 'github'
+      : matchesCached
+        ? cached.provider
+        : 'torana';
 
   return {
     id: meta.subject,
-    name: matchesCached ? cached.name : formatNameFromSubject(meta.subject),
+    name,
     email,
     organization: matchesCached ? cached.organization : meta.orgId || 'Torana Platform',
-    provider: matchesCached ? cached.provider : 'torana',
+    provider,
     sessionId: meta.sessionId,
     orgId: meta.orgId,
     sessionCreatedAt: meta.createdAt,

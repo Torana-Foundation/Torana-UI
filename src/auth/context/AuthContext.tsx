@@ -10,6 +10,8 @@ import type {
 
 interface AuthContextValue {
   operator: ConsoleOperator | null;
+  name: string | null;
+  email: string | null;
   isLoading: boolean;
   loginWithEmail: (payload: EmailLoginPayload) => Promise<void>;
   signUpWithEmail: (payload: SignUpPayload) => Promise<void>;
@@ -95,6 +97,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       operator,
+      name: operator?.name ?? null,
+      email: operator?.email ?? null,
       isLoading,
       loginWithEmail,
       signUpWithEmail,
