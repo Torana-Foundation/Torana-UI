@@ -179,7 +179,12 @@ function extractAuthPayload(
         ? rec.token
         : null;
   const refreshToken = typeof rec.refreshToken === 'string' ? rec.refreshToken : null;
-  const redirectUrl = typeof rec.redirectUrl === 'string' ? rec.redirectUrl : null;
+  const redirectUrl =
+    typeof rec.authorizationUrl === 'string'
+      ? rec.authorizationUrl
+      : typeof rec.redirectUrl === 'string'
+        ? rec.redirectUrl
+        : null;
 
   if (isToranaSessionMetadata(response)) {
     if (isSessionExpired(response.expiresAt)) {
@@ -477,7 +482,7 @@ export const authService = {
       authenticationProvider: mapProviderToBackend(provider),
       actorType: 'HUMAN',
       state: createOAuthState(),
-      orgID: API_CONFIG.defaultOrgId,
+      orgID: provider === 'github' ? API_CONFIG.githubOrgId : API_CONFIG.defaultOrgId,
     };
 
     const { response, redirectLocation } = await postLoginRequest(

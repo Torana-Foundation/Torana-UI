@@ -37,6 +37,8 @@ export const API_CONFIG = {
   oauthBaseUrl: derivedOAuthBaseUrl,
   /** Default organization ID sent in ToranaRequestMetaData when none is entered. */
   defaultOrgId: (import.meta.env.VITE_DEFAULT_ORG_ID ?? 'torana-default').trim() || 'torana-default',
+  /** Organization ID sent when initiating GitHub OAuth login (matches backend OrgConfig.yaml). */
+  githubOrgId: (import.meta.env.VITE_GITHUB_ORG_ID ?? 'github').trim() || 'github',
   /** Set VITE_USE_MOCKS=false in .env.local to send requests to the real backend. */
   useMocks: parseBooleanEnv(import.meta.env.VITE_USE_MOCKS, true),
   /** Set VITE_AUTH_SESSION_ENDPOINT_ENABLED=false until your backend implements GET /auth/v1/session. */
